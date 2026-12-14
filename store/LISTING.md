@@ -1,7 +1,7 @@
 # Chrome Web Store listing: Foldhook
 
 Everything to paste into the developer dashboard, field by field.
-Assets are in `store/assets/`. The upload zip is `release/foldhook-2.0.0.zip` (built from `dist-ext/`).
+Assets are in `store/assets/`. The upload zip is `release/foldhook-1.0.0.zip` (built from `dist-ext/`).
 
 This is the one listing source. The older `LISTING.draft.md` was merged in and set aside in `_removed/`.
 The side-panel-only build (`npm run build:ext:panel`) has no content script: for it, drop the linkedin.com host permission paragraph, the Insert and on-page bar sentences, and keep the rest.
@@ -53,9 +53,9 @@ Foldhook is an independent tool. It is not affiliated with, endorsed by or spons
 **Graphic assets**
 - Store icon: already in the zip (`icons/icon-128.png`).
 - Screenshots (1280x800, upload in this order):
-  1. `store/assets/screenshot-1-health.png`: the studio with a draft and its health score.
-  2. `store/assets/screenshot-2-preview.png`: the "see more" preview on mobile.
-  3. `store/assets/screenshot-5-settings.png`: settings, with drafts kept in your browser.
+  1. `store/upload/screenshot-1-health.png`: the studio with a draft and its health score breakdown.
+  2. `store/upload/screenshot-2-preview.png`: the "see more" preview on mobile.
+  3. `store/upload/screenshot-3-settings.png`: settings, with the optional Gemini key and "never sent anywhere".
 - Small promo tile (440x280): `store/assets/promo-small.png`
 - Marquee (1400x560): `store/assets/promo-marquee.png`
 
@@ -117,5 +117,5 @@ Nothing is sent to the developer. There is no server.
 
 1. Pay the one-time $5 developer registration fee and finish account setup.
 2. Merge to `main` so the privacy policy URL is live. The dashboard will check the link.
-3. Upload `release/foldhook-2.0.0.zip`, fill in the fields above, add the assets.
+3. Upload `release/foldhook-1.0.0.zip`, fill in the fields above, add the assets.
 4. Choose visibility (Public or Unlisted) and submit. Google says review can take up to a week.

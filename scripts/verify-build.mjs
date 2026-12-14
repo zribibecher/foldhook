@@ -1,5 +1,5 @@
 // Release gate: checks the built site and extension against the promises in the privacy policy
-// and store listing. Run after `npm run build && npm run build:ext`. Optional arg: a git tag (v2.0.0).
+// and store listing. Run after `npm run build && npm run build:ext`. Optional arg: a git tag (v1.0.0).
 import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
