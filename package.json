@@ -1,7 +1,7 @@
 {
   "name": "foldhook",
-  "version": "2.0.0",
-  "description": "Foldhook \u2013 LinkedIn Post Formatter, Post Health Linter & Live Feed Simulator",
+  "version": "1.0.0",
+  "description": "Foldhook – LinkedIn Post Formatter, Post Health Linter & Live Feed Simulator",
   "homepage": "https://zribibecher.github.io/scrollstop/",
   "repository": {
     "type": "git",

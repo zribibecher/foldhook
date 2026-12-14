@@ -123,7 +123,7 @@ Rule for all of them: one post per sub, never the same text twice, answer every 
 | Day | Do | Done when |
 |---|---|---|
 | -7 to -1 | Fix listing mismatches (section 0 #4). Reshoot 5 screenshots. Submit to CWS ("Unlisted" first is fine for review). Create the Product Hunt page as a draft and schedule for the chosen day. Record the 15 s GIF. | CWS submitted; GIF in README |
-| 1 | CWS approved and set to Public (or still in review: post the GitHub release with "Load unpacked"). Add store link and badge to README and site. Publish GitHub release v2.0.0. Set repo topics and social preview. | Install link works from a clean profile |
+| 1 | CWS approved and set to Public (or still in review: post the GitHub release with "Load unpacked"). Add store link and badge to README and site. Publish GitHub release v1.0.0. Set repo topics and social preview. | Install link works from a clean profile |
 | 2 | LinkedIn post #1, build-in-public: the problem (no bold, "see more" cuts you off), 20 s screen recording, link to the web app, store link in the first comment. Written with Foldhook. | Post live |
 | 3 | Install it yourself from the store on a clean Chrome profile and run `TESTING.md` §5. Fix anything broken. No promotion today. | Zero install-time errors |
 | 4 | Show HN, 12:00 to 17:00 UTC. Title: "Show HN: Foldhook, a free open-source LinkedIn post checker that runs in your browser". Link the web demo. First comment: why you built it, that scores are heuristics (not LinkedIn rules), what is local, what is sent to Google (optional rewrite only). Stay online and answer. | 6 hours of replies |
