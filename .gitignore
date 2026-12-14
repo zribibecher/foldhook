@@ -53,3 +53,11 @@ store/*.zip
 
 # Local AI assistant notes
 CLAUDE.md
+
+# Internal notes and marketing, kept local only
+docs/research/
+docs/stage0-launch.md
+docs/v2-spec.md
+TESTING.md
+/*.pdf
+marketing/
