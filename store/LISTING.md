@@ -37,7 +37,7 @@ PRIVATE BY DESIGN
 • AI rewrite is optional and needs your own Google Gemini API key. When you click Rewrite, your draft and key go from your browser to Google. Foldhook also contacts Google with your key to check it and to list the available models, for example when you open Settings.
 
 FREE AND OPEN SOURCE
-Full source code: https://github.com/zribibecher/scrollstop
+Full source code: https://github.com/zribibecher/foldhook
 
 The score is based on common advice from creators and third-party studies. These are not official rules, and a high score does not promise more views.
 
@@ -60,8 +60,8 @@ Foldhook is an independent tool. It is not affiliated with, endorsed by or spons
 - Marquee (1400x560): `store/assets/promo-marquee.png`
 
 **Additional fields**
-- Homepage URL: https://zribibecher.github.io/scrollstop/
-- Support URL: https://github.com/zribibecher/scrollstop/issues
+- Homepage URL: https://zribibecher.github.io/foldhook/
+- Support URL: https://github.com/zribibecher/foldhook/issues
 - Mature content: No
 
 ---
@@ -78,7 +78,7 @@ Foldhook helps people write and check LinkedIn posts before publishing: it forma
 
 storage
 ```
-Saves the user's drafts and settings in chrome.storage.local, on the user's device.
+Saves the user's drafts, settings and, if they add one, their own Gemini API key in chrome.storage.local, on the user's device.
 ```
 
 sidePanel
@@ -108,7 +108,7 @@ Nothing is sent to the developer. There is no server.
 - [x] I do not use or transfer user data for purposes that are unrelated to my item's single purpose.
 - [x] I do not use or transfer user data to determine creditworthiness or for lending purposes.
 
-**Privacy policy URL:** https://zribibecher.github.io/scrollstop/privacy.html
+**Privacy policy URL:** https://zribibecher.github.io/foldhook/privacy.html
 (The page is `src/web/public/privacy.html`. It goes live when the branch is merged to `main` and GitHub Pages deploys.)
 
 ---

@@ -467,7 +467,7 @@ export function Studio({ embedded = false, onInsert }: { embedded?: boolean; onI
             <IconSettings size={15} />
           </IconButton>
           {!embedded && layout !== 'compact' && (
-            <a href="https://github.com/zribibecher/scrollstop" target="_blank" rel="noopener noreferrer" aria-label="Source on GitHub" class="ss-hit [--hit-x:3px] [--hit-y:6px] grid size-8 place-items-center rounded-[10px] text-ink-3 transition hover:bg-panel-2 hover:text-ink">
+            <a href="https://github.com/zribibecher/foldhook" target="_blank" rel="noopener noreferrer" aria-label="Source on GitHub" class="ss-hit [--hit-x:3px] [--hit-y:6px] grid size-8 place-items-center rounded-[10px] text-ink-3 transition hover:bg-panel-2 hover:text-ink">
               <IconGithub size={15} />
             </a>
           )}

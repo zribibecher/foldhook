@@ -57,7 +57,7 @@ export function CommandPalette({ open, onClose, commands }: { open: boolean; onC
             onKeyDown={onKey}
             placeholder="Type a command…"
             aria-label="Search commands"
-            class="h-12 w-full bg-transparent text-sm outline-none placeholder:text-ink-3"
+            class="ss-palette-input h-12 w-full bg-transparent text-sm outline-none placeholder:text-ink-3"
           />
           <kbd class="ss-num rounded border border-line px-1.5 py-0.5 text-[10px] text-ink-3">esc</kbd>
         </label>

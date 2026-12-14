@@ -60,7 +60,7 @@ if (!existsSync('dist/privacy.html')) fail('dist/privacy.html missing');
 const index = read('dist/index.html');
 if (!/http-equiv="Content-Security-Policy"/.test(index)) fail('dist/index.html lost its CSP meta tag');
 if (!index.includes(`connect-src ${GEMINI}`)) fail('site CSP connect-src is not Gemini-only');
-if (/(src|href)="\/(?!scrollstop\/)[^"]/.test(index)) fail('absolute asset path outside /scrollstop/ (breaks on Pages)');
+if (/(src|href)="\/(?!foldhook\/)[^"]/.test(index)) fail('absolute asset path outside /foldhook/ (breaks on Pages)');
 
 // 7. src/core stays dependency-free
 for (const f of walk('src/core').filter((p) => p.endsWith('.js'))) {

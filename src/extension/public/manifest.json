@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "description": "Format LinkedIn posts in bold and italic, preview the “see more” cut and get a health score. Free, private, no account.",
   "minimum_chrome_version": "116",
-  "homepage_url": "https://github.com/zribibecher/scrollstop",
+  "homepage_url": "https://github.com/zribibecher/foldhook",
   "action": {
     "default_title": "Open Foldhook",
     "default_icon": {

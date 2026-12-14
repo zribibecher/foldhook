@@ -2,7 +2,7 @@
 
 # Foldhook
 
-[![CI](https://github.com/zribibecher/scrollstop/actions/workflows/ci.yml/badge.svg)](https://github.com/zribibecher/scrollstop/actions/workflows/ci.yml)
+[![CI](https://github.com/zribibecher/foldhook/actions/workflows/ci.yml/badge.svg)](https://github.com/zribibecher/foldhook/actions/workflows/ci.yml)
 ![Version](https://img.shields.io/badge/version-1.0.0-blue)
 ![Core](https://img.shields.io/badge/core-zero%20dependencies-8a2be2)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -12,7 +12,7 @@
 
 No login. No subscription. Your drafts stay in your browser.
 
-[**Open the studio**](https://zribibecher.github.io/scrollstop/) · [Chrome extension](#chrome-extension) · [How the score works](#how-the-score-works) · [Core API](#core-api)
+[**Open the studio**](https://zribibecher.github.io/foldhook/) · [Chrome extension](#chrome-extension) · [How the score works](#how-the-score-works) · [Core API](#core-api)
 
 <br>
 
@@ -128,8 +128,8 @@ accessibility score warns you once more than 15% of the post is styled.
 ## Quickstart
 
 ```bash
-git clone https://github.com/zribibecher/scrollstop.git
-cd scrollstop
+git clone https://github.com/zribibecher/foldhook.git
+cd foldhook
 npm install
 npm run dev        # http://localhost:3000
 ```

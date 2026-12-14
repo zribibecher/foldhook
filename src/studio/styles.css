@@ -302,6 +302,10 @@ button.ss-row:not(:disabled):active { transform: none; background: var(--ss-row-
 .ss-editor-input:focus-visible {
   outline-offset: -2px;
 }
+/* The palette input is always focused while the palette is open; the ring clipped against the dialog edge and read as a double outline. */
+.ss-palette-input:focus-visible {
+  outline: none;
+}
 .ss-editor-input::placeholder {
   color: var(--ss-ink-3);
 }
