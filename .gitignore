@@ -29,3 +29,27 @@ pnpm-debug.log*
 *.njsproj
 *.sln
 *.sw?
+
+# Extension build
+dist-ext/
+
+# Packaged extension for manual testing
+release/
+
+# Local build output and tooling
+dist-ext/
+release/
+graphify-out/
+
+# Files set aside in the Dec 2026 sweep; delete once reviewed
+_removed/
+
+# Repo hygiene before the first public push (docs/stage0-launch.md §1)
+Icon?
+/*.png
+.claude/
+store/*.zip
+*.draft.md
+
+# Local AI assistant notes
+CLAUDE.md

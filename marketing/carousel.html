@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Foldhook · 6-Slide LinkedIn Carousel</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a66c2' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3v9m0 0l-3-3m3 3l3-3'/><line x1='4' y1='16' x2='20' y2='16' stroke-width='3'/><circle cx='12' cy='16' r='1.5' fill='%23f59e0b' stroke='none'/></svg>">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @page {
+      size: 540px 675px;
+      margin: 0;
+    }
+    @media print {
+      @page {
+        size: 540px 675px;
+        margin: 0;
+      }
+      html, body {
+        width: 540px !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print, #single-view, #grid-view {
+        display: none !important;
+      }
+      #print-deck {
+        display: block !important;
+        width: 540px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .print-slide {
+        width: 540px !important;
+        height: 675px !important;
+        max-width: 540px !important;
+        max-height: 675px !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        box-sizing: border-box !important;
+        margin: 0 !important;
+        padding: 32px 36px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        background: #ffffff !important;
+        overflow: hidden !important;
+      }
+    }
+    .slide-card {
+      aspect-ratio: 4 / 5;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen p-4 md:p-8 flex flex-col items-center">
+
+  <!-- TOP BAR -->
+  <div class="no-print w-full max-w-4xl flex flex-wrap items-center justify-between gap-4 mb-6 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-[#0a66c2] flex items-center justify-center text-white shadow-sm">
+        <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3v9m0 0l-3-3m3 3l3-3" opacity="0.6"/>
+          <line x1="4" y1="16" x2="20" y2="16" stroke-width="3"/>
+          <circle cx="12" cy="16" r="1.5" fill="#f59e0b" stroke="none"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-base font-bold text-slate-900">Foldhook · LinkedIn Carousel Deck</h1>
+        <p class="text-xs text-slate-500">6 slides optimized for 360Brew dwell-time and viral engagement.</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="btn-toggle-view" class="px-3.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
+        Switch to Grid View
+      </button>
+      <button onclick="window.print()" class="px-4 py-1.5 text-xs font-bold bg-[#0a66c2] hover:bg-[#004182] text-white rounded-lg shadow-sm transition active:scale-95 flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+        Print / Save PDF
+      </button>
+    </div>
+  </div>
+
+  <!-- SINGLE CAROUSEL VIEW -->
+  <div id="single-view" class="w-full flex flex-col items-center">
+    <div class="no-print flex items-center gap-4 mb-4">
+      <button id="btn-prev" class="w-9 h-9 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-30">
+        ←
+      </button>
+      <span id="slide-indicator" class="text-xs font-bold uppercase tracking-wider text-slate-500 bg-white px-3 py-1 rounded-full border border-slate-200 shadow-sm">
+        Slide 1 of 6
+      </span>
+      <button id="btn-next" class="w-9 h-9 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-30">
+        →
+      </button>
+    </div>
+
+    <!-- ACTIVE SLIDE CONTAINER -->
+    <div id="carousel-frame" class="w-full max-w-[500px]">
+      <!-- Slides will be injected here by JS -->
+    </div>
+  </div>
+
+  <!-- GRID VIEW CONTAINER (Hidden by default) -->
+  <div id="grid-view" class="hidden w-full max-w-6xl grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <!-- All 6 slides rendered side by side -->
+  </div>
+
+  <!-- PRINT DECK CONTAINER (Active only during Print / PDF Export) -->
+  <div id="print-deck" class="hidden">
+    <!-- All 6 slides rendered for 4:5 PDF export -->
+  </div>
+
+  <script>
+    const slidesData = [
+      {
+        num: "01 / 06",
+        badge: "LINKEDIN POST ARCHITECTURE",
+        headline: "Writing inside LinkedIn?<br><span class=\"text-[#0a66c2]\">Why your posts break.</span>",
+        subtitle: "You draft clean technical insights. LinkedIn's editor strips your spacing into an unreadable wall of text.",
+        contentHtml: `
+          <!-- Simulated Post Card -->
+          <div class="bg-slate-50/90 rounded-2xl p-4 border border-slate-200/90 shadow-sm mb-4">
+            <div class="flex items-center gap-2.5 pb-2.5 mb-2.5 border-b border-slate-200/70">
+              <div class="w-7 h-7 rounded-full bg-[#0a66c2] text-white font-bold text-[11px] flex items-center justify-center">
+                BZ
+              </div>
+              <div class="text-[11px] leading-tight">
+                <span class="font-bold text-slate-900 block">Becher Zribi · Automation Engineer</span>
+                <span class="text-slate-400 text-[10px]">Just now · 🌐</span>
+              </div>
+            </div>
+
+            <!-- Native Post Text with Cutoff Fold -->
+            <div class="text-[11.5px] text-slate-700 leading-relaxed font-sans relative">
+              <p>Most developers do not have an AI problem. They have an input problem. When coding you think in fast thoughts: 1. FastAPI endpoint 2. Postgres filter 3. Avoid crashes...</p>
+              
+              <!-- Cutoff Fold Warning -->
+              <div class="my-2.5 border-t-2 border-dashed border-red-300 relative flex items-center justify-center">
+                <span class="bg-red-50 text-red-600 border border-red-200 text-[9.5px] font-bold px-2.5 py-0.5 rounded-full absolute -top-3">
+                  The 140-Character Cutoff (Trapped behind "...see more")
+                </span>
+              </div>
+
+              <span class="text-slate-400 font-semibold cursor-pointer">[ ...see more ]</span>
+            </div>
+          </div>
+
+          <!-- 3 Quick Flaw Badges in Single Row -->
+          <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-xs">
+              <span class="text-[11px] font-bold text-red-600 block mb-0.5">Line Collapse</span>
+              <span class="text-[10px] text-slate-500 leading-tight block">Spacing stripped</span>
+            </div>
+            <div class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-xs">
+              <span class="text-[11px] font-bold text-amber-700 block mb-0.5">Broken Lists</span>
+              <span class="text-[10px] text-slate-500 leading-tight block">Numbering fails</span>
+            </div>
+            <div class="bg-white rounded-xl p-2.5 border border-slate-200 shadow-xs">
+              <span class="text-[11px] font-bold text-blue-700 block mb-0.5">Zero Styling</span>
+              <span class="text-[10px] text-slate-500 leading-tight block">No native bold</span>
+            </div>
+          </div>
+        `,
+        footerLeft: "Becher Zribi · Foldhook",
+        footerRight: "Swipe →"
+      },
+      {
+        num: "02 / 06",
+        badge: "THE ALGORITHM PENALTY",
+        headline: "3 silent flaws that kill<br>your post's feed reach.",
+        subtitle: "LinkedIn's 360Brew algorithm measures dwell time. Formatting friction makes readers scroll away in under 2 seconds:",
+        contentHtml: `
+          <div class="space-y-3">
+            <div class="bg-slate-50/80 rounded-2xl p-3.5 border border-slate-200 flex items-start gap-3 shadow-xs">
+              <div class="w-7 h-7 rounded-xl bg-red-100 text-red-700 font-extrabold text-xs flex items-center justify-center shrink-0">
+                01
+              </div>
+              <div class="flex-1">
+                <div class="flex items-center justify-between mb-1">
+                  <h3 class="text-xs md:text-sm font-bold text-slate-900">The 140-Character Fold</h3>
+                  <span class="text-[10px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-200">-80% Reach</span>
+                </div>
+                <p class="text-[11px] text-slate-600 leading-normal">
+                  If your hook does not trigger a "...see more" click, algorithmic dwell time drops to zero instantly.
+                </p>
+              </div>
+            </div>
+
+            <div class="bg-slate-50/80 rounded-2xl p-3.5 border border-slate-200 flex items-start gap-3 shadow-xs">
+              <div class="w-7 h-7 rounded-xl bg-amber-100 text-amber-800 font-extrabold text-xs flex items-center justify-center shrink-0">
+                02
+              </div>
+              <div class="flex-1">
+                <div class="flex items-center justify-between mb-1">
+                  <h3 class="text-xs md:text-sm font-bold text-slate-900">Whitespace Collapse</h3>
+                  <span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">Bounce in &lt;2s</span>
+                </div>
+                <p class="text-[11px] text-slate-600 leading-normal">
+                  Dense paragraphs without whitespace cause readers to bounce before discovering your technical takeaway.
+                </p>
+              </div>
+            </div>
+
+            <div class="bg-slate-50/80 rounded-2xl p-3.5 border border-slate-200 flex items-start gap-3 shadow-xs">
+              <div class="w-7 h-7 rounded-xl bg-blue-100 text-blue-700 font-extrabold text-xs flex items-center justify-center shrink-0">
+                03
+              </div>
+              <div class="flex-1">
+                <div class="flex items-center justify-between mb-1">
+                  <h3 class="text-xs md:text-sm font-bold text-slate-900">External Links in Post Body</h3>
+                  <span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">-40% Penalty</span>
+                </div>
+                <p class="text-[11px] text-slate-600 leading-normal">
+                  Placing external URLs directly in your post body triggers algorithmic feed suppression. Links belong in comments.
+                </p>
+              </div>
+            </div>
+          </div>
+        `,
+        footerLeft: "Becher Zribi · Foldhook",
+        footerRight: "Swipe →"
+      },
+      {
+        num: "03 / 06",
+        badge: "THE DUAL ENGINE",
+        headline: "Auto-Format vs. AI Formulate.<br>Pick the right engine.",
+        subtitle: "Foldhook gives you two dedicated tools for two distinct writing workflows:",
+        contentHtml: `
+          <div class="space-y-3 mb-3">
+            <!-- Engine 1: Auto-Format Image -->
+            <div class="rounded-2xl overflow-hidden border border-amber-300/90 shadow-xs bg-white">
+              <img src="./assets/auto-format.png" alt="1-Click Auto-Format Engine" class="w-full h-auto max-h-[140px] object-contain block mx-auto" />
+            </div>
+
+            <!-- Engine 2: AI Formulate Image -->
+            <div class="rounded-2xl overflow-hidden border border-purple-300/90 shadow-xs bg-white">
+              <img src="./assets/ai-formulate.png" alt="Gemini AI Formulate Engine" class="w-full h-auto max-h-[140px] object-contain block mx-auto" />
+            </div>
+
+            <!-- Clear Difference Tag (Fixed, No awkward wrapping) -->
+            <div class="bg-slate-50/90 rounded-xl px-3 py-2 border border-slate-200/90 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-center text-xs">
+              <span class="font-black text-slate-900 bg-slate-200/80 px-2 py-0.5 rounded text-[10px] tracking-wide uppercase">Rule</span>
+              <span class="text-slate-700">Finished draft? <strong>Auto-Format</strong>. Rough thoughts? <strong>AI Formulate</strong>.</span>
+            </div>
+          </div>
+        `,
+        footerLeft: "Becher Zribi · Foldhook",
+        footerRight: "Swipe →"
+      },
+      {
+        num: "04 / 06",
+        badge: "REAL TRANSFORMATION",
+        headline: "The exact same post,<br>transformed in 1 second.",
+        subtitle: "From raw unreadable draft to an algorithm-optimized post ready to publish:",
+        contentHtml: `
+          <div class="space-y-3 mb-2">
+            <!-- BEFORE -->
+            <div class="bg-red-50/40 rounded-2xl p-3 border border-red-200 shadow-xs">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-red-700 bg-red-100 px-2 py-0.5 rounded border border-red-200">
+                  Before: Raw Draft in LinkedIn
+                </span>
+                <span class="text-[10px] font-bold text-red-600">Poor Reach</span>
+              </div>
+              <div class="text-[11px] text-slate-700 font-mono leading-relaxed bg-white rounded-xl p-2.5 border border-red-100">
+                Most developers don't have an AI problem. When coding you think fast: 1. FastAPI 2. Postgres filter 3. Avoid crashes. Paste directly and models hallucinate...
+              </div>
+              <div class="mt-1.5 flex items-center gap-2 text-[10px] font-semibold text-red-700">
+                <span>✕ Dense block</span>
+                <span>·</span>
+                <span>✕ No bold headers</span>
+                <span>·</span>
+                <span>✕ Hook cut off</span>
+              </div>
+            </div>
+
+            <!-- AFTER -->
+            <div class="bg-emerald-50/40 rounded-2xl p-3 border border-emerald-300 shadow-xs">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-300">
+                  After: 1-Click Foldhook
+                </span>
+                <span class="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-300">
+                  ✓ 98% Reach Score
+                </span>
+              </div>
+              <div class="text-[11px] text-slate-900 leading-snug bg-white rounded-xl p-2.5 border border-emerald-200 space-y-1">
+                <p class="font-extrabold text-slate-950">𝗠𝗼𝘀𝘁 𝗱𝗲𝘃𝗲𝗹𝗼𝗽𝗲𝗿𝘀 𝗱𝗼𝗻'𝘁 𝗵𝗮𝘃𝗲 𝗮𝗻 𝗔𝗜 𝗽𝗿𝗼𝗯𝗹𝗲𝗺.</p>
+                <p class="text-slate-600 text-[10px]">When coding, we think fast:</p>
+                <p class="text-slate-800">1. FastAPI endpoint</p>
+                <p class="text-slate-800">2. PostgreSQL duplicate filter</p>
+              </div>
+              <div class="mt-1.5 flex items-center gap-2 text-[10px] font-bold text-emerald-800">
+                <span>✓ Hook isolated</span>
+                <span>·</span>
+                <span>✓ Mobile spacing preserved</span>
+                <span>·</span>
+                <span>✓ Clean lists</span>
+              </div>
+            </div>
+          </div>
+        `,
+        footerLeft: "Becher Zribi · Foldhook",
+        footerRight: "Swipe →"
+      },
+      {
+        num: "05 / 06",
+        badge: "FEED LINTER & SIMULATOR",
+        headline: "Audit your post cutoff<br>before you hit publish.",
+        subtitle: "Every draft is audited in real time against verified 360Brew feed ranking signals:",
+        contentHtml: `
+          <!-- Live Simulator Visual -->
+          <div class="bg-slate-900 rounded-2xl p-4 text-white shadow-md mb-3">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-800 text-[10px] text-slate-400">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span>Mobile Feed Simulator</span>
+              </div>
+              <span class="font-mono text-emerald-400 font-bold">Score: 98/100</span>
+            </div>
+
+            <!-- Feed Preview with Cutoff Line -->
+            <div class="bg-slate-950/60 rounded-xl p-3 border border-slate-800 text-xs">
+              <p class="font-extrabold text-white mb-2">Most developers do not have an AI problem.</p>
+              
+              <div class="border-t border-dashed border-amber-400/80 my-2 relative">
+                <span class="bg-amber-400 text-slate-950 text-[9px] font-black px-1.5 py-0.2 rounded absolute -top-2 right-2">
+                  140-char fold cutoff
+                </span>
+              </div>
+
+              <p class="text-slate-400 text-[11px] leading-relaxed">When coding, we think in fast thoughts...</p>
+            </div>
+          </div>
+
+          <!-- Linter Signal Checks -->
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+              <div class="text-[10px] font-bold text-emerald-600 mb-0.5">✓ Optimal</div>
+              <div class="text-[11px] font-bold text-slate-900 leading-tight">Opening Hook</div>
+              <div class="text-[9px] text-slate-500 mt-0.5">&lt; 14 words</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+              <div class="text-[10px] font-bold text-emerald-600 mb-0.5">✓ Safe</div>
+              <div class="text-[11px] font-bold text-slate-900 leading-tight">Whitespace</div>
+              <div class="text-[9px] text-slate-500 mt-0.5">No collapse</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+              <div class="text-[10px] font-bold text-emerald-600 mb-0.5">✓ Clean</div>
+              <div class="text-[11px] font-bold text-slate-900 leading-tight">Zero Links</div>
+              <div class="text-[9px] text-slate-500 mt-0.5">Comment only</div>
+            </div>
+          </div>
+        `,
+        footerLeft: "Becher Zribi · Foldhook",
+        footerRight: "Swipe →"
+      },
+      {
+        num: "06 / 06",
+        badge: "OPEN SOURCE & ZERO PAYWALLS",
+        headline: "100% free, open source,<br>and runs in your browser.",
+        subtitle: "No accounts, no subscriptions, zero tracking. Built by engineers, for engineers.",
+        contentHtml: `
+          <div class="space-y-2.5">
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-blue-50 text-[#0a66c2] flex items-center justify-center font-bold text-sm border border-blue-200">
+                  🌐
+                </div>
+                <div>
+                  <h3 class="text-xs font-bold text-slate-900">Live Web Studio</h3>
+                  <p class="text-[11px] text-slate-500 font-mono">zribibecher.github.io/scrollstop</p>
+                </div>
+              </div>
+              <span class="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded">Instant</span>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center font-bold text-sm border border-purple-200">
+                  💻
+                </div>
+                <div>
+                  <h3 class="text-xs font-bold text-slate-900">GitHub Repository</h3>
+                  <p class="text-[11px] text-slate-500 font-mono">github.com/zribibecher/scrollstop</p>
+                </div>
+              </div>
+              <span class="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-1 rounded">41 Tests</span>
+            </div>
+
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm border border-emerald-200">
+                  ⚡
+                </div>
+                <div>
+                  <h3 class="text-xs font-bold text-slate-900">Chrome Extension</h3>
+                  <p class="text-[11px] text-slate-500">Style posts directly inside LinkedIn.</p>
+                </div>
+              </div>
+              <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded">Coming Next</span>
+            </div>
+
+            <!-- Call to Action Banner -->
+            <div class="bg-[#0a66c2] text-white rounded-2xl p-3.5 text-center shadow-md">
+              <h4 class="font-extrabold text-sm mb-1">Want to test your next post?</h4>
+              <p class="text-xs text-blue-100 font-medium">Link to the live Web Studio is in the first comment 👇</p>
+            </div>
+          </div>
+        `,
+        footerLeft: "Becher Zribi · Foldhook",
+        footerRight: "Save for reference •"
+      }
+    ];
+
+    function renderSlideHTML(slide) {
+      return `
+        <div class="slide-page slide-card bg-white rounded-3xl border border-slate-200/80 p-6 md:p-7 flex flex-col justify-between shadow-[0_10px_30px_rgba(0,0,0,0.06)] relative overflow-hidden">
+          <!-- Top Header with Official Logo -->
+          <div>
+            <div class="flex items-center justify-between mb-3.5">
+              <div class="flex items-center gap-2">
+                <div class="w-6 h-6 rounded-lg bg-[#0a66c2] flex items-center justify-center shadow-xs">
+                  <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3v9m0 0l-3-3m3 3l3-3" opacity="0.6"/>
+                    <line x1="4" y1="16" x2="20" y2="16" stroke-width="3"/>
+                    <circle cx="12" cy="16" r="1.5" fill="#f59e0b" stroke="none"/>
+                  </svg>
+                </div>
+                <span class="font-black text-sm tracking-tight text-slate-900">Scroll<span class="text-[#0a66c2]">Stop</span></span>
+              </div>
+              <span class="text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200/60">
+                ${slide.num}
+              </span>
+            </div>
+
+            <!-- Badge -->
+            <div class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-50 text-blue-600 border border-blue-200/60 uppercase tracking-wider mb-2">
+              ${slide.badge}
+            </div>
+
+            <!-- Headline -->
+            <h2 class="text-2xl md:text-[25px] font-black text-slate-950 tracking-tight leading-tight mb-1.5">
+              ${slide.headline}
+            </h2>
+
+            <!-- Subtitle -->
+            <p class="text-xs md:text-[12.5px] text-slate-600 leading-relaxed font-normal mb-3">
+              ${slide.subtitle}
+            </p>
+
+            <!-- Bespoke Slide Content -->
+            ${slide.contentHtml}
+          </div>
+
+          <!-- Footer -->
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] md:text-xs text-slate-500 font-semibold mt-2.5">
+            <span>${slide.footerLeft}</span>
+            <span class="${slide.num === '06 / 06' ? 'text-blue-600 font-bold' : 'text-blue-600'}">${slide.footerRight}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    let currentSlide = 0;
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialSlide = parseInt(urlParams.get('slide'), 10);
+    if (!isNaN(initialSlide) && initialSlide >= 1 && initialSlide <= slidesData.length) {
+      currentSlide = initialSlide - 1;
+    }
+    const carouselFrame = document.getElementById('carousel-frame');
+    const slideIndicator = document.getElementById('slide-indicator');
+    const btnPrev = document.getElementById('btn-prev');
+    const btnNext = document.getElementById('btn-next');
+    const btnToggleView = document.getElementById('btn-toggle-view');
+    const singleView = document.getElementById('single-view');
+    const gridView = document.getElementById('grid-view');
+
+    function updateCarousel() {
+      carouselFrame.innerHTML = renderSlideHTML(slidesData[currentSlide]);
+      slideIndicator.textContent = `Slide ${currentSlide + 1} of ${slidesData.length}`;
+      btnPrev.disabled = currentSlide === 0;
+      btnNext.disabled = currentSlide === slidesData.length - 1;
+    }
+
+    btnPrev.addEventListener('click', () => {
+      if (currentSlide > 0) {
+        currentSlide--;
+        updateCarousel();
+      }
+    });
+
+    btnNext.addEventListener('click', () => {
+      if (currentSlide < slidesData.length - 1) {
+        currentSlide++;
+        updateCarousel();
+      }
+    });
+
+    // Keyboard navigation
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' && currentSlide < slidesData.length - 1) {
+        currentSlide++;
+        updateCarousel();
+      } else if (e.key === 'ArrowLeft' && currentSlide > 0) {
+        currentSlide--;
+        updateCarousel();
+      }
+    });
+
+    let isGrid = false;
+    btnToggleView.addEventListener('click', () => {
+      isGrid = !isGrid;
+      if (isGrid) {
+        singleView.classList.add('hidden');
+        gridView.classList.remove('hidden');
+        gridView.innerHTML = slidesData.map(s => renderSlideHTML(s)).join('');
+        btnToggleView.textContent = 'Switch to Carousel View';
+      } else {
+        gridView.classList.add('hidden');
+        singleView.classList.remove('hidden');
+        btnToggleView.textContent = 'Switch to Grid View';
+        updateCarousel();
+      }
+    });
+
+    function renderPrintSlideHTML(slide) {
+      return `
+        <div class="print-slide">
+          <div>
+            <div class="flex items-center justify-between mb-3.5">
+              <div class="flex items-center gap-2">
+                <div class="w-6 h-6 rounded-lg bg-[#0a66c2] flex items-center justify-center shadow-xs">
+                  <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3v9m0 0l-3-3m3 3l3-3" opacity="0.6"/>
+                    <line x1="4" y1="16" x2="20" y2="16" stroke-width="3"/>
+                    <circle cx="12" cy="16" r="1.5" fill="#f59e0b" stroke="none"/>
+                  </svg>
+                </div>
+                <span class="font-black text-sm tracking-tight text-slate-900">Scroll<span class="text-[#0a66c2]">Stop</span></span>
+              </div>
+              <span class="text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200/60">
+                ${slide.num}
+              </span>
+            </div>
+
+            <div class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-50 text-blue-600 border border-blue-200/60 uppercase tracking-wider mb-2">
+              ${slide.badge}
+            </div>
+
+            <h2 class="text-2xl font-black text-slate-950 tracking-tight leading-tight mb-1.5">
+              ${slide.headline}
+            </h2>
+
+            <p class="text-xs text-slate-600 leading-relaxed font-normal mb-3">
+              ${slide.subtitle}
+            </p>
+
+            ${slide.contentHtml}
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500 font-semibold mt-2.5">
+            <span>${slide.footerLeft}</span>
+            <span class="${slide.num === '06 / 06' ? 'text-blue-600 font-bold' : 'text-blue-600'}">${slide.footerRight}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    const printDeck = document.getElementById('print-deck');
+    if (printDeck) {
+      printDeck.innerHTML = slidesData.map(s => renderPrintSlideHTML(s)).join('');
+    }
+
+    updateCarousel();
+  </script>
+</body>
+</html>

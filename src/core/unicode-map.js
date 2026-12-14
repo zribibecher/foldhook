@@ -1,5 +1,5 @@
 /**
- * ScrollStop - Unicode Map Engine
+ * Foldhook - Unicode Map Engine
  * Zero-dependency mathematical and decorative Unicode mappings for LinkedIn.
  */
 
@@ -25,6 +25,14 @@ const UNICODE_RANGES = {
     exceptions: {
       'h': '\u210E'      // Planck constant symbol for mathematical italic small h
     }
+  },
+  sansBoldItalic: {
+    upper: 0x1D63C - 65,  // A-Z: 𝘼-𝙕
+    lower: 0x1D656 - 97   // a-z: 𝙖-𝙯
+  },
+  serifBoldItalic: {
+    upper: 0x1D468 - 65,  // A-Z: 𝑨-𝒁
+    lower: 0x1D482 - 97   // a-z: 𝒂-𝒛
   },
   monospace: {
     upper: 0x1D670 - 65,  // A-Z: 𝙰-𝚉
@@ -52,7 +60,8 @@ export const BULLET_STYLES = {
   }
 };
 
-export const LIST_PREFIX_REGEX = /^(\s*)(?:(?:[•➔✔✅★\-\*]|\d+[\.\)]|[𝟬-𝟵]+[\.\)]|(?:\d+\uFE0F?\u20E3|\uD83D\uDD1F|🔟))\s*)+/u;
+// Digits need whitespace after the marker: "3.5% growth" is not a list item, "3. Cut" is.
+export const LIST_PREFIX_REGEX = /^(\s*)(?:(?:[•➔✔✅★\-\*]|(?:\d+️?⃣|🔟|🔟))\s*|(?:\d{1,3}[\.\)]|[𝟬-𝟵]+[\.\)])\s+)+/u;
 
 export function stripListPrefix(line) {
   return line.replace(LIST_PREFIX_REGEX, '$1');
@@ -116,6 +125,7 @@ export function renumberNumberedList(text) {
   let currentFormat = 'ascii';
   let currentDelim = '. ';
   let linesSinceLastItem = 0;
+  let prevDetected = 0;
 
   const BOLD_DIGITS = ['𝟬','𝟭','𝟮','𝟯','𝟰','𝟱','𝟲','𝟳','𝟴','𝟵'];
   const toBoldDigits = (n) => String(n).split('').map(d => BOLD_DIGITS[parseInt(d, 10)] || d).join('');
@@ -125,7 +135,8 @@ export function renumberNumberedList(text) {
     const trimmed = line.trimStart();
     const indent = line.substring(0, line.length - trimmed.length);
 
-    const asciiMatch = trimmed.match(/^(\d+)([\.\)]\s+)(.*)$/);
+    // 1-3 digits only: "2026. was a year" starts with a year, not a list number.
+    const asciiMatch = trimmed.match(/^(\d{1,3})([\.\)]\s+)(.*)$/);
     const boldMatch = trimmed.match(/^([𝟬-𝟵]+)([\.\)]\s+)(.*)$/u);
     const keycapMatch = trimmed.match(/^(\d+\uFE0F?\u20E3|\uD83D\uDD1F|🔟)(\s+)(.*)$/u);
 
@@ -141,7 +152,7 @@ export function renumberNumberedList(text) {
         rest = asciiMatch[3];
         format = 'ascii';
       } else if (boldMatch) {
-        const numStr = boldMatch[1].split('').map(c => {
+        const numStr = Array.from(boldMatch[1]).map(c => {
           const idx = BOLD_DIGITS.indexOf(c);
           return idx !== -1 ? idx : c;
         }).join('');
@@ -157,6 +168,16 @@ export function renumberNumberedList(text) {
         rest = keycapMatch[3];
         format = 'keycap';
       }
+
+      // Countdowns (10, 9, 8 ... or 3, 2, 1) and lists that do not start at 1 are the author's own numbering.
+      const countdown = prevDetected > 1 && detectedNum === prevDetected - 1 && linesSinceLastItem <= 6;
+      const startsElsewhere = currentNum === 0 && detectedNum !== 1;
+      if (countdown || startsElsewhere) {
+        prevDetected = detectedNum;
+        linesSinceLastItem = 0;
+        return line;
+      }
+      prevDetected = detectedNum;
 
       if (detectedNum === 1 || linesSinceLastItem > 6 || currentNum === 0) {
         currentNum = 1;
@@ -191,7 +212,7 @@ export function renumberNumberedList(text) {
 /**
  * Applies a specific Unicode style to a character or string.
  * @param {string} text - Plain text to format
- * @param {'sansBold'|'serifBold'|'italic'|'serifItalic'|'monospace'|'underline'|'strike'} style - Target style
+ * @param {'sansBold'|'serifBold'|'italic'|'serifItalic'|'sansBoldItalic'|'serifBoldItalic'|'monospace'|'underline'|'strike'} style - Target style
  * @param {object} options - Options { preserveTags: boolean }
  * @returns {string} Formatted string
  */
@@ -203,12 +224,12 @@ export function applyStyle(text, style = 'sansBold', options = {}) {
   // If preserving tags, separate hashtags and @mentions so they stay plain ASCII
   if (preserveTags) {
     // Regex splits by hashtags (#word), mentions (@word), and URLs (http...)
-    const tokenRegex = /(#[a-zA-Z0-9_\u00C0-\u017F]+|@[a-zA-Z0-9_.-]+|https?:\/\/[^\s]+|[^\s#@]+|\s+|[#@])/g;
+    const tokenRegex = /(#[a-zA-Z0-9_\u00C0-\u017F]+|@[a-zA-Z0-9_.-]+|https?:\/\/[^\s]+|www\.[^\s]+|[^\s#@]+|\s+|[#@])/g;
     const tokens = text.match(tokenRegex) || [text];
 
     return tokens.map(token => {
       // Don't format hashtags, mentions, or URLs
-      if (token.startsWith('#') || token.startsWith('@') || token.startsWith('http://') || token.startsWith('https://')) {
+      if (token.startsWith('#') || token.startsWith('@') || token.startsWith('http://') || token.startsWith('https://') || token.startsWith('www.')) {
         return token;
       }
       return convertToken(token, style);
