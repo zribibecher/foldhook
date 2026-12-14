@@ -24,8 +24,8 @@ src/
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/zribibecher/scrollstop.git
-   cd scrollstop
+   git clone https://github.com/zribibecher/foldhook.git
+   cd foldhook
    ```
 
 2. **Install dependencies**:
