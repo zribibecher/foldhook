@@ -1,24 +1,19 @@
-# Contributing to ScrollStop
+# Contributing to Foldhook
 
-Thank you for your interest in contributing to **ScrollStop**! ScrollStop is an open-source, community-driven tool designed to give creators premium LinkedIn post formatting, feed simulation, and 360Brew algorithm auditing without expensive paywalls or subscription fees.
+Thank you for your interest in contributing to **Foldhook**! Foldhook is an open-source, community-driven tool designed to give creators LinkedIn post formatting, a feed preview and an evidence-backed post checker, free of paywalls and subscription fees.
 
 ---
 
 ## 🏛️ Architecture Overview
 
-ScrollStop is organized into three clean layers:
+Foldhook is organized into three clean layers:
 
 ```text
 src/
-├── core/               # Zero-dependency engine (platform agnostic)
-│   ├── unicode-map.js  # Bidirectional mathematical Unicode, bullet toggles & auto-renumbering
-│   ├── parser.js       # Markdown & rich HTML paste engine
-│   ├── spacer.js       # Mobile blank-line preservation (\u200B injection)
-│   ├── linter.js       # 360Brew algorithm rules, cutoff calculator & health metrics
-│   ├── organizer.js    # Rule-based auto-format & Gemini 360Brew AI formulation
-│   └── index.js        # Core module exports
-├── web/                # High-utility studio web application (Vite + Tailwind)
-└── extension/          # Manifest V3 Chrome Extension
+├── core/        # Zero-dependency engine (plain JS, tested with Vitest)
+├── studio/      # Shared UI: Preact + TypeScript + Tailwind v4
+├── web/         # Web entry (GitHub Pages)
+└── extension/   # MV3 side panel, background worker, linkedin.com content script
 ```
 
 > ⚠️ **Core Principle**: `src/core/` MUST remain **100% zero-dependency**. It must run seamlessly in Node.js, browsers, web workers, service workers, and Edge runtimes.
@@ -48,7 +43,7 @@ src/
    ```bash
    npm test
    ```
-   Always ensure all tests pass before opening a Pull Request.
+   Always ensure `npm test`, `npm run typecheck` and `npm run build:ext` pass before opening a Pull Request.
 
 ---
 
@@ -61,17 +56,17 @@ src/
 4. Add unit test assertions in [`tests/core.test.js`](tests/core.test.js) verifying:
    - Forward conversion (`applyStyle`).
    - Bidirectional reverse conversion (`toPlainAscii`).
-5. Add the corresponding button in [`src/web/index.html`](src/web/index.html) and [`src/extension/popup.html`](src/extension/popup.html).
+5. Add the button to `STYLE_BUTTONS` in [`src/studio/components/Editor.tsx`](src/studio/components/Editor.tsx) and a command in [`src/studio/Studio.tsx`](src/studio/Studio.tsx).
 
-### 2. Updating 360Brew Algorithm Rules
-1. Reference verified research and upstream LinkedIn engineering papers (e.g. `arXiv:2501.16450`).
-2. Add rule checks inside `analyzePost()` in [`src/core/linter.js`](src/core/linter.js).
-3. Update the factor badges in the studio's Algorithm Coach modal in [`src/web/index.html`](src/web/index.html).
+### 2. Updating Health Linter Rules
+1. Link a source for every rule in your PR (LinkedIn engineering blog, paper, or a public creator study). Label unofficial findings as heuristics in UI text; don't present them as confirmed LinkedIn behavior.
+2. Add the check in `analyzePostV2()` in [`src/core/linter-v2.js`](src/core/linter-v2.js), with text ranges if it points at specific words.
+3. The score panel renders new checks automatically.
 4. Add comprehensive test coverage in [`tests/core.test.js`](tests/core.test.js).
 
 ### 3. Enhancing the Web Studio or Chrome Extension
-- Web UI uses **Tailwind CSS**. Modify styles in `src/web/style.css` or class utilities in `src/web/index.html`.
-- Extension code lives in `src/extension/`. Test locally by loading `src/extension` as an unpacked extension in `chrome://extensions`.
+- UI lives in `src/studio/` (Preact + Tailwind v4). Design tokens are in `src/studio/styles.css`.
+- Extension code lives in `src/extension/`. Run `npm run build:ext` and load `dist-ext/` as an unpacked extension in `chrome://extensions`.
 
 ---
 

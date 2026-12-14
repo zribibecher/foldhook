@@ -1,5 +1,5 @@
 /**
- * ScrollStop - Parser Engine
+ * Foldhook - Parser Engine
  * Handles rich text formatting and Markdown syntax conversion into LinkedIn-safe Unicode text.
  */
 
@@ -8,6 +8,7 @@ import { applyStyle, BULLET_STYLES } from './unicode-map.js';
 /**
  * Parses markdown syntax into LinkedIn Unicode styled text.
  * Syntax supported:
+ *  - ***bold italic*** -> Sans-Serif Bold Italic
  *  - **bold text** -> Sans-Serif Bold
  *  - *italic text* or _italic text_ -> Sans-Serif Italic
  *  - ~~strike~~ or ~strike~ -> Strikethrough
@@ -27,6 +28,7 @@ export function parseMarkdown(text, options = {}) {
   if (!text) return '';
 
   const boldStyle = options.boldStyle || 'sansBold';
+  const boldItalicStyle = boldItalicFor(boldStyle);
   const convertBullets = options.convertBullets ?? true;
   const bulletSymbol = BULLET_STYLES[options.bulletStyle] || BULLET_STYLES.bullet;
 
@@ -44,38 +46,41 @@ export function parseMarkdown(text, options = {}) {
       }
     }
 
-    // 2. Bold: **text**
-    current = current.replace(/\*\*(.+?)\*\*/g, (_, match) => {
-      return applyStyle(match, boldStyle);
-    });
+    // 1b. Headings: "## Title" becomes bold text (LinkedIn has no headings, and "#" would show literally).
+    current = current.replace(/^(\s*)#{1,6}\s+(.+?)\s*#*\s*$/, (_, lead, title) => `${lead}**${title.replace(/\*\*/g, '')}**`);
 
-    // 3. Underline: __text__
-    current = current.replace(/__(.+?)__/g, (_, match) => {
-      return applyStyle(match, 'underline');
-    });
+    // 2. Protect code spans and URLs so emphasis rules can't touch them.
+    //    Placeholders use private-use chars (no ASCII), so applyStyle leaves them intact.
+    const protectedParts = [];
+    const protect = (value) => {
+      protectedParts.push(value);
+      return `\uE000${String.fromCharCode(0xE100 + protectedParts.length - 1)}\uE001`;
+    };
+    current = current.replace(/`([^`]+)`/g, (_, code) => protect(applyStyle(code, 'monospace')));
+    current = current.replace(/(?:https?:\/\/|\bwww\.)[^\s]+/gi, (url) => protect(url));
 
-    // 4. Strikethrough: ~~text~~ or ~text~
-    current = current.replace(/~~(.+?)~~/g, (_, match) => {
-      return applyStyle(match, 'strike');
-    });
-    current = current.replace(/(?<!~)\~([^~\s].*?[^~\s]|\w)\~(?!~)/g, (_, match) => {
-      return applyStyle(match, 'strike');
-    });
+    // 3. Bold-italic: ***text***
+    current = current.replace(/\*\*\*(.+?)\*\*\*/g, (_, match) => applyStyle(match, boldItalicStyle));
 
-    // 5. Italic: *text* (single asterisk not followed/preceded by asterisk)
-    current = current.replace(/(?<!\*)\*([^*\s].*?[^*\s]|[^*\s])\*(?!\*)/g, (_, match) => {
-      return applyStyle(match, 'italic');
-    });
+    // 4. Bold: **text**
+    current = current.replace(/\*\*(.+?)\*\*/g, (_, match) => applyStyle(match, boldStyle));
 
-    // 6. Italic: _text_ (single underscore not preceded/followed by underscore)
-    current = current.replace(/(?<!_)_([^_\s].*?[^_\s]|[^_\s])_(?!_)/g, (_, match) => {
-      return applyStyle(match, 'italic');
-    });
+    // 5. Underline: __text__ (not inside words)
+    current = current.replace(/(?<!\w)__(.+?)__(?!\w)/g, (_, match) => applyStyle(match, 'underline'));
 
-    // 7. Monospace: `code`
-    current = current.replace(/`([^`]+)`/g, (_, match) => {
-      return applyStyle(match, 'monospace');
-    });
+    // 6. Strikethrough: ~~text~~ or ~text~
+    current = current.replace(/~~(.+?)~~/g, (_, match) => applyStyle(match, 'strike'));
+    current = current.replace(/(?<!~)\~([^~\s].*?[^~\s]|\w)\~(?!~)/g, (_, match) => applyStyle(match, 'strike'));
+
+    // 7. Italic: *text* (single asterisk not followed/preceded by asterisk)
+    current = current.replace(/(?<!\*)\*([^*\s].*?[^*\s]|[^*\s])\*(?!\*)/g, (_, match) => applyStyle(match, 'italic'));
+
+    // 8. Italic: _text_ only at word boundaries, so snake_case identifiers stay untouched
+    current = current.replace(/(?<![\w_])_([^_\s](?:.*?[^_\s])?)_(?![\w_])/g, (_, match) => applyStyle(match, 'italic'));
+
+    // 9. Restore protected parts (underline/strike may have added combining marks around placeholders)
+    current = current.replace(/\uE000[\u0332\u0336]*([\uE100-\uF8FF])[\u0332\u0336]*\uE001[\u0332\u0336]*/g,
+      (_, idx) => protectedParts[idx.charCodeAt(0) - 0xE100]);
 
     return current;
   });
@@ -117,8 +122,9 @@ function parseHtmlWithDOM(html, boldStyle) {
       if (!text) return '';
 
       // Determine active style
-      if (state.bold) text = applyStyle(text, boldStyle);
-      if (state.italic) text = applyStyle(text, 'italic');
+      if (state.bold && state.italic) text = applyStyle(text, boldItalicFor(boldStyle));
+      else if (state.bold) text = applyStyle(text, boldStyle);
+      else if (state.italic) text = applyStyle(text, 'italic');
       if (state.strike) text = applyStyle(text, 'strike');
       if (state.underline) text = applyStyle(text, 'underline');
       if (state.monospace) text = applyStyle(text, 'monospace');
@@ -203,9 +209,17 @@ function parseHtmlWithRegex(html, boldStyle) {
   text = text.replace(/<style[\s\S]*?<\/style>/gi, '');
   text = text.replace(/<script[\s\S]*?<\/script>/gi, '');
 
+  // Nested bold + italic in either order -> bold italic
+  const BOLD_RE = /<(?:strong|b)(?:\s+[^>]*)?>([\s\S]*?)<\/(?:strong|b)>/gi;
+  const ITALIC_RE = /<(?:em|i)(?:\s+[^>]*)?>([\s\S]*?)<\/(?:em|i)>/gi;
+  const boldItalic = boldItalicFor(boldStyle);
+  text = text.replace(ITALIC_RE, (_, inner) =>
+    `<i>${inner.replace(BOLD_RE, (__, b) => applyStyle(stripTags(b), boldItalic))}</i>`);
+
   // Bold: <b> and <strong>
-  text = text.replace(/<(?:strong|b)(?:\s+[^>]*)?>([\s\S]*?)<\/(?:strong|b)>/gi, (_, inner) => {
-    return applyStyle(stripTags(inner), boldStyle);
+  text = text.replace(BOLD_RE, (_, inner) => {
+    const withItalics = inner.replace(ITALIC_RE, (__, it) => applyStyle(stripTags(it), boldItalic));
+    return applyStyle(stripTags(withItalics), boldStyle);
   });
 
   // Italic: <i> and <em>
@@ -235,6 +249,10 @@ function parseHtmlWithRegex(html, boldStyle) {
   text = decodeEntities(text);
 
   return text.replace(/\n{3,}/g, '\n\n').trim();
+}
+
+function boldItalicFor(boldStyle) {
+  return boldStyle === 'serifBold' ? 'serifBoldItalic' : 'sansBoldItalic';
 }
 
 function stripTags(html) {

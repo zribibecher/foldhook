@@ -1,5 +1,5 @@
 /**
- * ScrollStop - Spacer Engine
+ * Foldhook - Spacer Engine
  * Preserves LinkedIn line breaks and paragraph spacing across desktop and mobile.
  */
 

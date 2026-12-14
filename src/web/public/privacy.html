@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy policy · Foldhook</title>
+    <meta name="description" content="Foldhook keeps your drafts in your browser. No account, no tracking. The optional AI rewrite uses your own Google Gemini key." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <style>
+      :root { color-scheme: light dark; --bg: #f5f5f7; --card: #fff; --ink: #1d1d1f; --ink-2: #48484c; --line: rgb(0 0 0 / .08); --accent: #1a5fd0; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #0e0e10; --card: #161618; --ink: #f5f5f7; --ink-2: #c7c7cc; --line: rgb(255 255 255 / .08); --accent: #6aa8ff; } }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+      main { max-width: 680px; margin: 0 auto; padding: 56px 24px 80px; }
+      header { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; }
+      header a { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 600; font-size: 17px; letter-spacing: -0.01em; }
+      h1 { font-size: 34px; line-height: 1.1; letter-spacing: -0.022em; margin: 0 0 8px; }
+      .date { color: var(--ink-2); font-size: 14px; margin: 0 0 32px; }
+      section { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 4px 24px; margin-bottom: 16px; }
+      h2 { font-size: 19px; letter-spacing: -0.012em; margin: 20px 0 6px; }
+      p, li { color: var(--ink-2); }
+      ul { padding-left: 20px; }
+      strong { color: var(--ink); }
+      a { color: var(--accent); }
+      .summary { font-size: 18px; color: var(--ink); margin: 0 0 24px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a href="./">
+          <img src="./favicon.svg" width="28" height="28" alt="" />
+          Foldhook
+        </a>
+      </header>
+
+      <h1>Privacy policy</h1>
+      <p class="date">Last updated 11 December 2026. Applies to the Foldhook web studio and the Foldhook browser extension.</p>
+
+      <p class="summary">Your drafts stay in your browser. There is no account, no server and no tracking. Data only leaves your device if you add your own Gemini API key for the optional AI rewrite, and then it goes to Google.</p>
+
+      <section>
+        <h2>What Foldhook stores</h2>
+        <p>Your drafts and settings (theme, preview options, the name and headline shown in the preview, are saved on your device, in your browser's local storage. In the extension a copy is also written to <code>chrome.storage.local</code>, on your device, and the script on linkedin.com cannot read it. They are never sent to the developer.</p>
+        <p>Your Gemini API key, if you add one: on the website it is kept only until you close the tab, unless you tick “Remember my key on this device”. In the extension it is kept in the extension's own storage until you remove it.</p>
+        <p>You can export your drafts to a file, import them back, or delete them at any time. Removing the extension or clearing your browser data deletes everything it stored.</p>
+      </section>
+
+      <section>
+        <h2>What leaves your device</h2>
+        <p><strong>Nothing, unless you add a Gemini API key.</strong> With a key, Foldhook sends it to Google to check it and list the models you can use: when you connect it, and again when you open Settings or the key panel. This does not include your drafts. When you click AI rewrite, Foldhook sends the text of your current draft, with your own Gemini API key, directly from your browser to Google's Gemini API (<code>generativelanguage.googleapis.com</code>) and shows you the rewrite it returns. No request passes through any server of ours. Google handles them under <a href="https://policies.google.com/privacy" rel="noopener">Google's Privacy Policy</a> and the terms of your API key.</p>
+        <p>If you never add a key, Foldhook makes no network requests with your content at all.</p>
+      </section>
+
+      <section>
+        <h2>On linkedin.com</h2>
+        <p>The extension runs a small script on linkedin.com pages. It reads the text of the LinkedIn text box you are working in: the post composer, for the live score, and any text box where you select text (including comments and messages), only to apply the bold or italic style you click. The score is calculated on your device. When you click Insert, it places your draft into the post composer only. It does not read your feed, messages, profile or contacts, and sends nothing anywhere.</p>
+      </section>
+
+      <section>
+        <h2>Hosting</h2>
+        <p>The web studio is served by GitHub Pages. Like any web host, GitHub may log technical data such as your IP address when you load the page, under the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub Privacy Statement</a>. Foldhook itself adds no tracking.</p>
+      </section>
+      <section>
+        <h2>What Foldhook does not do</h2>
+        <ul>
+          <li>No accounts, logins, cookies or analytics.</li>
+          <li>No advertising and no selling or sharing of data.</li>
+          <li>No use of your data for any purpose other than writing and checking your posts.</li>
+          <li>No remote code: everything the extension runs ships with it.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Open source</h2>
+        <p>You can check all of this in the source code: <a href="https://github.com/zribibecher/scrollstop" rel="noopener">github.com/zribibecher/scrollstop</a>.</p>
+      </section>
+
+      <section>
+        <h2>Changes and contact</h2>
+        <p>If this policy changes, the new version will be posted on this page with a new date. Questions or concerns: open an issue at <a href="https://github.com/zribibecher/scrollstop/issues" rel="noopener">github.com/zribibecher/scrollstop/issues</a>.</p>
+        <p>Foldhook is an independent tool and is not affiliated with, endorsed by or sponsored by LinkedIn Corporation.</p>
+      </section>
+    </main>
+  </body>
+</html>

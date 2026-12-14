@@ -29,7 +29,7 @@ import {
   organizePostStructure
 } from '../src/core/organizer.js';
 
-describe('ScrollStop Core - Unicode Map Engine', () => {
+describe('Foldhook Core - Unicode Map Engine', () => {
   it('converts ASCII text to Sans-Serif Bold', () => {
     const input = 'PostCraft 2026';
     const styled = applyStyle(input, 'sansBold');
@@ -123,7 +123,7 @@ describe('ScrollStop Core - Unicode Map Engine', () => {
   });
 });
 
-describe('ScrollStop Core - Spacing Engine', () => {
+describe('Foldhook Core - Spacing Engine', () => {
   it('preserves blank lines by injecting invisible zero-width spaces', () => {
     const input = 'First paragraph.\n\nSecond paragraph.\n\n\nThird paragraph.';
     const preserved = preserveLineBreaks(input);
@@ -153,7 +153,7 @@ describe('ScrollStop Core - Spacing Engine', () => {
   });
 });
 
-describe('ScrollStop Core - Parser Engine', () => {
+describe('Foldhook Core - Parser Engine', () => {
   it('converts markdown syntax to Unicode', () => {
     const md = '**Bold Title**\n*Italic text*\n~~Old text~~\n__Underlined__\n`const x = 1;`';
     const parsed = parseMarkdown(md);
@@ -184,7 +184,7 @@ describe('ScrollStop Core - Parser Engine', () => {
   });
 });
 
-describe('ScrollStop Core - Health Linter Engine', () => {
+describe('Foldhook Core - Health Linter Engine', () => {
   it('accurately counts characters, words, and reading time', () => {
     const text = 'Here is a strong hook for your audience.\n\nDelivering value consistently is key.';
     const audit = analyzePost(text);
@@ -239,9 +239,19 @@ describe('ScrollStop Core - Health Linter Engine', () => {
     expect(audit.cutoff.mobile.visibleSnippet).toContain('Line 3');
     expect(audit.cutoff.mobile.visibleSnippet).not.toContain('Line 4');
 
+    // Desktop: ~210 characters hit before 5 lines here, so the cut lands inside line 4.
     expect(audit.cutoff.desktop.isCutoff).toBe(true);
-    expect(audit.cutoff.desktop.visibleSnippet).toContain('Line 5');
-    expect(audit.cutoff.desktop.visibleSnippet).not.toContain('Line 6');
+    expect(audit.cutoff.desktop.visibleSnippet).toContain('Line 3');
+    expect(Array.from(audit.cutoff.desktop.visibleSnippet).length).toBeLessThanOrEqual(210);
+    expect(audit.cutoff.desktop.visibleSnippet).not.toContain('Line 5');
+
+    // Short lines: the line limit (3 mobile / 5 desktop) decides.
+    const shortLines = ['One', 'Two', 'Three', 'Four', 'Five', 'Six'].join('\n');
+    const shortAudit = analyzePost(shortLines);
+    expect(shortAudit.cutoff.mobile.visibleSnippet).toContain('Three');
+    expect(shortAudit.cutoff.mobile.visibleSnippet).not.toContain('Four');
+    expect(shortAudit.cutoff.desktop.visibleSnippet).toContain('Five');
+    expect(shortAudit.cutoff.desktop.visibleSnippet).not.toContain('Six');
   });
 
   it('penalizes posts exceeding the 3,000 character limit', () => {
@@ -253,7 +263,7 @@ describe('ScrollStop Core - Health Linter Engine', () => {
   });
 });
 
-describe('ScrollStop Core - Post Structure & Organization Engine', () => {
+describe('Foldhook Core - Post Structure & Organization Engine', () => {
   it('correctly organizes raw drafts into standard LinkedIn paragraphs, bolded headers, and bullets', () => {
     const rawDraft = [
       "I’m excited to share a new data science project I’ve been working on, combining my passion for football with data.",
@@ -304,7 +314,7 @@ describe('ScrollStop Core - Post Structure & Organization Engine', () => {
     const audit = analyzePost(postWithLink);
 
     expect(audit.engagement.factors.linkSafety.isSafe).toBe(false);
-    expect(audit.warnings.some(w => w.includes('reach penalty'))).toBe(true);
+    expect(audit.warnings.some(w => w.includes('1st comment'))).toBe(true);
   });
 
   it('evaluates dwell time readability and conversation triggers', () => {
@@ -316,7 +326,7 @@ describe('ScrollStop Core - Post Structure & Organization Engine', () => {
   });
 });
 
-describe('ScrollStop Algorithm v2 — Enhanced Engagement Scoring', () => {
+describe('Foldhook Algorithm v2 — Enhanced Engagement Scoring', () => {
   it('rewards short punchy hooks with a bonus', () => {
     const post = 'Stop doing this.\n\nMost people think productivity is about doing more. It is not.\n\nWhat is your take?';
     const audit = analyzePost(post);
@@ -495,5 +505,50 @@ describe('ScrollStop Algorithm v2 — Enhanced Engagement Scoring', () => {
       const keycapsWithGap = '1️⃣ First\n2️⃣ Second\n4️⃣ Fourth';
       expect(renumberNumberedList(keycapsWithGap)).toBe('1️⃣ First\n2️⃣ Second\n3️⃣ Fourth');
     });
+  });
+});
+
+describe('P0 regressions (2026-11-30 sweep)', () => {
+  it('mobile cutoff counts code points, not UTF-16 units, for styled text', () => {
+    const boldPost = applyStyle('word '.repeat(60).trim(), 'sansBold');
+    const audit = analyzePost(boldPost);
+    const visible = Array.from(audit.cutoff.mobile.visibleSnippet).length;
+    expect(audit.cutoff.mobile.isCutoff).toBe(true);
+    expect(visible).toBeGreaterThan(100);
+    expect(visible).toBeLessThanOrEqual(MOBILE_CUTOFF_CHARS);
+    expect(audit.cutoff.mobile.visibleSnippet + audit.cutoff.mobile.hiddenSnippet).toBe(boldPost);
+  });
+
+  it('short styled post is not cut off on mobile', () => {
+    const boldPost = applyStyle('a'.repeat(130), 'sansBold'); // 130 chars, 260 UTF-16 units
+    expect(analyzePost(boldPost).cutoff.mobile.isCutoff).toBe(false);
+  });
+
+  it('markdown _italic_ leaves snake_case identifiers and URLs alone', () => {
+    expect(parseMarkdown('use my_var_name here')).toBe('use my_var_name here');
+    expect(parseMarkdown('see https://x.com/a_b_c ok')).toBe('see https://x.com/a_b_c ok');
+    expect(parseMarkdown('this is _important_ stuff')).toBe(`this is ${applyStyle('important', 'italic')} stuff`);
+  });
+
+  it('markdown code spans are not touched by italic/bold rules', () => {
+    expect(parseMarkdown('`a*b*c`')).toBe(applyStyle('a*b*c', 'monospace'));
+    expect(parseMarkdown('`**x**`')).toBe(applyStyle('**x**', 'monospace'));
+  });
+
+  it('*italic* does not eat asterisks inside URLs', () => {
+    expect(parseMarkdown('https://x.com/*a*')).toBe('https://x.com/*a*');
+  });
+
+  it('supports bold-italic via ***text*** and nested <b><i>', () => {
+    const expected = applyStyle('both', 'sansBoldItalic');
+    expect(expected).toBe('𝙗𝙤𝙩𝙝');
+    expect(parseMarkdown('***both***')).toBe(expected);
+    expect(toPlainAscii(expected)).toBe('both');
+    expect(parseHtml('<b><i>both</i></b>')).toBe(expected);
+  });
+
+  it('flags www. links as external links', () => {
+    expect(analyzePost('check www.example.com now').engagement.factors.linkSafety.isSafe).toBe(false);
+    expect(analyzePost('Version 2.0 is out. Great.').engagement.factors.linkSafety.isSafe).toBe(true);
   });
 });

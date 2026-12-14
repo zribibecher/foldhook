@@ -1,15 +1,30 @@
 /**
- * ScrollStop - Algorithm, SEO & Readability Health Linter
+ * Foldhook - Algorithm, SEO & Readability Health Linter
  * Protects LinkedIn reach, searchability (SEO), and screen-reader accessibility.
  */
 
 import { isStyledUnicode } from './unicode-map.js';
+import { countWords } from './lang.js';
 
+// LinkedIn doesn't publish the fold. Community measurements (AuthoredUp, updated Nov 2026;
+// PostTruncate, LinkedInFormatter 2026) agree on ~140 chars / 3 lines on mobile and
+// ~210 chars / 5 lines on desktop, with blank lines counting as lines.
 export const LINKEDIN_MAX_CHARS = 3000;
-export const MOBILE_CUTOFF_CHARS = 210;
+/** A question mark (also Arabic ؟ and full-width ？) may be followed by quotes, brackets, emoji and hashtags. */
+const CLOSERS = String.raw`[\s"'“”‘’»)\]*_\uFE0F\u200D\p{Extended_Pictographic}]*`;
+export const QUESTION_END = new RegExp(String.raw`[?？؟]${CLOSERS}(?:(?:#[^\s#]+${CLOSERS})+)?$`, 'u');
+export const MOBILE_CUTOFF_CHARS = 140;
 export const MOBILE_CUTOFF_LINES = 3;
-export const DESKTOP_CUTOFF_CHARS = 300;
+export const DESKTOP_CUTOFF_CHARS = 210;
 export const DESKTOP_CUTOFF_LINES = 5;
+
+/**
+ * Length as LinkedIn's 3,000 limit counts it: UTF-16 units, so emoji and styled
+ * Unicode letters count as 2 (AuthoredUp, PostTruncate 2026 measurements).
+ */
+export function linkedinLength(text = '') {
+  return text.length;
+}
 
 /**
  * Full post health audit and analysis.
@@ -24,8 +39,7 @@ export function analyzePost(text = '') {
   const rawLength = text.length;
   // Code point length handling emojis and surrogate pairs
   const charLength = Array.from(text).length;
-  const words = text.trim() ? text.trim().split(/\s+/).filter(Boolean) : [];
-  const wordCount = words.length;
+  const wordCount = countWords(text);
   const lines = text.split(/\r?\n/);
   const lineCount = lines.length;
 
@@ -43,7 +57,7 @@ export function analyzePost(text = '') {
   const cutoffMetrics = calculateCutoff(text, lines);
 
   // 5. Algorithm & Engagement Health Audit
-  const hasExternalLinks = /https?:\/\/[^\s]+/i.test(text);
+  const hasExternalLinks = /(?:https?:\/\/|\bwww\.)[^\s]+/i.test(text);
 
   // Check dense paragraphs without breathing room
   const paragraphs = text.split(/\n\s*\n/).filter(p => p.trim().length > 0);
@@ -57,11 +71,11 @@ export function analyzePost(text = '') {
 
   // Conversation trigger (ends with question mark, possibly followed by hashtags)
   const trimmed = text.trim();
-  const endsWithQuestion = /\?\s*(?:#[^\s#]+(?:\s+#[^\s#]+)*)?\s*$/m.test(trimmed);
+  const endsWithQuestion = new RegExp(QUESTION_END.source, 'mu').test(trimmed);
 
   // 6. Hook strength analysis
   const firstLine = lines[0] || '';
-  const hookWordCount = firstLine.trim().split(/\s+/).filter(Boolean).length;
+  const hookWordCount = countWords(firstLine);
   const hookHasCuriosityPattern = /\b(here'?s\s+why|the\s+truth|stop\s+doing|nobody|what\s+if|I\s+was\s+wrong|unpopular\s+opinion|hot\s+take|myth|secret|mistake|lesson|changed\s+my|thought\s+I|turns\s+out)\b/i.test(firstLine)
     || /^\d+/.test(firstLine.trim())  // starts with a number
     || /\?$/.test(firstLine.trim());  // hook is a question
@@ -85,7 +99,8 @@ export function analyzePost(text = '') {
   const hasMismatchedHook = hasClickbaitHook && charLength < 350;
 
   // 11. Emoji count
-  const emojiMatches = text.match(/[\p{Extended_Pictographic}]/gu) || [];
+  // The editor's own "✔ " list bullet is a bullet, not an emoji.
+  const emojiMatches = text.replace(/^([ \t]*)✔\uFE0F?(?=[ \t])/gm, '$1').match(/[\p{Extended_Pictographic}]/gu) || [];
   const emojiCount = emojiMatches.length;
 
   // 12. White space ratio (blank lines / total lines)
@@ -95,6 +110,7 @@ export function analyzePost(text = '') {
   // 13. Overall Health & Engagement Score (0 - 100) and Recommendations
   const { score, status, warnings, suggestions, engagement } = calculateHealthScore({
     charLength,
+    rawLength,
     unicodeDensity: unicodeMetrics.density,
     hashtags: hashtagMetrics,
     cutoff: cutoffMetrics,
@@ -118,8 +134,9 @@ export function analyzePost(text = '') {
     metrics: {
       charCount: charLength,
       maxChars: LINKEDIN_MAX_CHARS,
-      charLimitPercentage: Math.min(100, Math.round((charLength / LINKEDIN_MAX_CHARS) * 100)),
-      isOverLimit: charLength > LINKEDIN_MAX_CHARS,
+      linkedinLength: linkedinLength(text),
+      charLimitPercentage: Math.min(100, Math.round((linkedinLength(text) / LINKEDIN_MAX_CHARS) * 100)),
+      isOverLimit: linkedinLength(text) > LINKEDIN_MAX_CHARS,
       wordCount,
       lineCount,
       readingTimeSeconds
@@ -148,6 +165,11 @@ export function analyzePost(text = '') {
 function calculateUnicodeDensity(text) {
   let styledCount = 0;
   let totalAlphanumeric = 0;
+
+  // A styled hook (first line, within the mobile fold) is what the advice recommends, so it is not counted.
+  const hook = text.match(/^\s*([^\n]*)/)[1];
+  const rest = text.slice(text.indexOf(hook) + hook.length);
+  if (hook && rest.trim() && Array.from(hook).length <= MOBILE_CUTOFF_CHARS) text = rest;
 
   // Combining characters (underline \u0332, strike \u0336)
   const combiningMatches = text.match(/[\u0332\u0336]/g);
@@ -192,7 +214,7 @@ function calculateUnicodeDensity(text) {
  * Audits hashtags to ensure optimal count and plain ASCII encoding.
  */
 function auditHashtags(text) {
-  const matches = text.match(/#[^\s#@.,!?;:()[\]{}]+/g) || [];
+  const matches = text.match(/(?<!(?:https?:\/\/|www\.)\S*)#[^\s#@.,!?;:()[\]{}]+/g) || [];
   const items = matches.map(tag => {
     // Check if tag contains styled Unicode
     const hasUnicode = Array.from(tag).some(c => isStyledUnicode(c) || /[\u0332\u0336]/.test(c));
@@ -228,27 +250,41 @@ function auditMentions(text) {
 /**
  * Calculates exact "See More" cutoff point for Mobile and Desktop views.
  */
+/**
+ * Returns the UTF-16 index where a post longer than maxChars code points gets cut,
+ * snapping back to the last space or line break if it falls after minChars code points. -1 if no cut.
+ */
+function charCutIndex(text, maxChars, minChars) {
+  const chars = Array.from(text);
+  if (chars.length <= maxChars) return -1;
+  const candidate = chars.slice(0, maxChars).join('');
+  const minIndex = chars.slice(0, minChars).join('').length;
+  // A line break is a word boundary too: a cut that lands on line 2 keeps line 1 whole.
+  const lastSpace = Math.max(candidate.lastIndexOf(' '), candidate.lastIndexOf('\n'), candidate.lastIndexOf('\t'));
+  return lastSpace > minIndex ? lastSpace : candidate.length;
+}
+
 function calculateCutoff(text, lines) {
+  // All thresholds are in user-visible characters (code points). Styled Unicode letters are
+  // 2 UTF-16 units each, so text.length would cut bold-heavy posts at half the real limit.
+  // Returned cutoffIndex stays a UTF-16 index so callers can text.slice() with it.
+  const cp = (s) => Array.from(s).length;
+
   // Mobile Cutoff: 3 lines OR 210 chars
   let mobileCutoffIndex = -1;
   let mobileSnippet = text;
   let isMobileCutoff = false;
 
-  // Check 3 lines threshold
   if (lines.length > MOBILE_CUTOFF_LINES) {
     isMobileCutoff = true;
-    const firstThree = lines.slice(0, MOBILE_CUTOFF_LINES).join('\n');
-    mobileCutoffIndex = firstThree.length;
-    mobileSnippet = firstThree;
+    mobileSnippet = lines.slice(0, MOBILE_CUTOFF_LINES).join('\n');
+    mobileCutoffIndex = mobileSnippet.length;
   }
 
-  // Check character threshold
-  if (text.length > MOBILE_CUTOFF_CHARS && (!isMobileCutoff || mobileCutoffIndex > MOBILE_CUTOFF_CHARS)) {
+  const mobileCharCut = charCutIndex(text, MOBILE_CUTOFF_CHARS, 100);
+  if (mobileCharCut !== -1 && (!isMobileCutoff || cp(mobileSnippet) > MOBILE_CUTOFF_CHARS)) {
     isMobileCutoff = true;
-    // Find closest word boundary before 210 chars
-    const candidate = text.slice(0, MOBILE_CUTOFF_CHARS);
-    const lastSpace = candidate.lastIndexOf(' ');
-    mobileCutoffIndex = lastSpace > 140 ? lastSpace : MOBILE_CUTOFF_CHARS;
+    mobileCutoffIndex = mobileCharCut;
     mobileSnippet = text.slice(0, mobileCutoffIndex);
   }
 
@@ -259,16 +295,14 @@ function calculateCutoff(text, lines) {
 
   if (lines.length > DESKTOP_CUTOFF_LINES) {
     isDesktopCutoff = true;
-    const firstFive = lines.slice(0, DESKTOP_CUTOFF_LINES).join('\n');
-    desktopCutoffIndex = firstFive.length;
-    desktopSnippet = firstFive;
+    desktopSnippet = lines.slice(0, DESKTOP_CUTOFF_LINES).join('\n');
+    desktopCutoffIndex = desktopSnippet.length;
   }
 
-  if (text.length > DESKTOP_CUTOFF_CHARS && (!isDesktopCutoff || desktopCutoffIndex > DESKTOP_CUTOFF_CHARS)) {
+  const desktopCharCut = charCutIndex(text, DESKTOP_CUTOFF_CHARS, 150);
+  if (desktopCharCut !== -1 && (!isDesktopCutoff || cp(desktopSnippet) > DESKTOP_CUTOFF_CHARS)) {
     isDesktopCutoff = true;
-    const candidate = text.slice(0, DESKTOP_CUTOFF_CHARS);
-    const lastSpace = candidate.lastIndexOf(' ');
-    desktopCutoffIndex = lastSpace > 200 ? lastSpace : DESKTOP_CUTOFF_CHARS;
+    desktopCutoffIndex = desktopCharCut;
     desktopSnippet = text.slice(0, desktopCutoffIndex);
   }
 
@@ -298,6 +332,7 @@ function calculateCutoff(text, lines) {
  */
 function calculateHealthScore({
   charLength,
+  rawLength = charLength,
   unicodeDensity,
   hashtags,
   cutoff,
@@ -323,15 +358,15 @@ function calculateHealthScore({
   // ── PENALTIES ──────────────────────────────────────────────────
 
   // 1. Hard blocker: over 3,000 characters
-  if (charLength > LINKEDIN_MAX_CHARS) {
+  if (rawLength > LINKEDIN_MAX_CHARS) {
     score -= 40;
-    warnings.push(`Post exceeds LinkedIn limit (${charLength}/${LINKEDIN_MAX_CHARS} chars).`);
+    warnings.push(`Post exceeds LinkedIn limit (${rawLength}/${LINKEDIN_MAX_CHARS} chars).`);
   }
 
-  // 2. External links — 40-60% reach suppression
+  // 2. External links: widely reported (not officially confirmed) to reduce distribution
   if (hasExternalLinks) {
     score -= 30;
-    warnings.push('External link in body triggers a 40–60% reach penalty. Move link to the 1st comment!');
+    warnings.push('External link in body: creators widely report reduced reach. Move the link to the 1st comment.');
   }
 
   // 3. Dense walls of text
@@ -451,9 +486,10 @@ function calculateHealthScore({
   }
 
   // 20. Hook length bonus (well-positioned before fold)
-  if (cutoff.mobile.isCutoff && cutoff.mobile.visibleSnippet.length >= 50 && cutoff.mobile.visibleSnippet.length <= MOBILE_CUTOFF_CHARS) {
+  const hookChars = Array.from(cutoff.mobile.visibleSnippet).length;
+  if (cutoff.mobile.isCutoff && hookChars >= 50 && hookChars <= MOBILE_CUTOFF_CHARS) {
     score += 5;
-    suggestions.push(`Hook is ${cutoff.mobile.visibleSnippet.length} chars (well-positioned before fold) ✓`);
+    suggestions.push(`Hook is ${hookChars} chars (well-positioned before fold) ✓`);
   }
 
   // ── FINAL SCORE ────────────────────────────────────────────────
@@ -489,7 +525,7 @@ function calculateHealthScore({
       },
       linkSafety: {
         isSafe: !hasExternalLinks,
-        label: hasExternalLinks ? 'Link in body (−40% reach)' : 'Zero links (Full reach) ✓',
+        label: hasExternalLinks ? 'Link in body (reach risk)' : 'Zero links (Full reach) ✓',
         status: hasExternalLinks ? 'Penalty Risk' : 'Protected'
       },
       hashtags: {
@@ -517,6 +553,7 @@ function createEmptyAnalysis() {
   return {
     metrics: {
       charCount: 0,
+      linkedinLength: 0,
       maxChars: LINKEDIN_MAX_CHARS,
       charLimitPercentage: 0,
       isOverLimit: false,

@@ -1,16 +1,27 @@
 {
-  "name": "scrollstop",
-  "version": "1.3.0",
-  "description": "ScrollStop – LinkedIn Post Formatter, 360Brew Algorithm Health Studio & Live Feed Simulator",
+  "name": "foldhook",
+  "version": "2.0.0",
+  "description": "Foldhook \u2013 LinkedIn Post Formatter, Post Health Linter & Live Feed Simulator",
+  "homepage": "https://zribibecher.github.io/scrollstop/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zribibecher/scrollstop.git"
+  },
+  "bugs": {
+    "url": "https://github.com/zribibecher/scrollstop/issues"
+  },
   "type": "module",
   "main": "src/core/index.js",
   "module": "src/core/index.js",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:ext": "vite build -c vite.ext.config.js && vite build -c vite.ext-content.config.js",
+    "build:ext:panel": "FOLDHOOK_NO_CONTENT=1 vite build -c vite.ext.config.js",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [
     "linkedin",
@@ -21,13 +32,18 @@
     "markdown-converter",
     "open-source"
   ],
-  "author": "ScrollStop Contributors",
+  "author": "Foldhook Contributors",
   "license": "MIT",
   "devDependencies": {
-    "autoprefixer": "^10.4.20",
-    "postcss": "^8.4.49",
-    "tailwindcss": "^3.4.17",
-    "vite": "^6.0.7",
-    "vitest": "^2.1.8"
+    "@preact/preset-vite": "^2.10.6",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/chrome": "^0.3.10",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "preact": "^10.29.8"
   }
 }

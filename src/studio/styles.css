@@ -1,0 +1,376 @@
+@import "tailwindcss";
+@source "../";
+
+/* Design tokens. Apple-style restraint: system type, bordered white boxes, one blue accent
+   (green stays for health "pass" only), no glows. Light is the default; [data-theme="dark"] overrides it.
+   Order matters: the light block must come first, because :root and [data-theme] have
+   the same specificity and the later block wins. */
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --color-bg: var(--ss-bg);
+  --color-bg-2: var(--ss-bg-2);
+  --color-panel: var(--ss-panel);
+  --color-panel-2: var(--ss-panel-2);
+  --color-line: var(--ss-line);
+  --color-line-2: var(--ss-line-2);
+  --color-ink: var(--ss-ink);
+  --color-ink-2: var(--ss-ink-2);
+  --color-ink-3: var(--ss-ink-3);
+  --color-accent: var(--ss-accent);
+  --color-accent-ink: var(--ss-accent-ink);
+  --color-ai: var(--ss-ai);
+  --color-accent-text: var(--ss-accent-text);
+  --color-ai-text: var(--ss-ai-text);
+  --color-pass: var(--ss-pass);
+  --color-warn: var(--ss-warn);
+  --color-fail: var(--ss-fail);
+}
+
+:root {
+  color-scheme: light;
+  --ss-bg: #f3f5f9;
+  --ss-bg-2: #ffffff;
+  --ss-panel: #ffffff;
+  --ss-panel-2: #f5f6f9;
+  --ss-line: rgb(23 37 70 / 0.07);
+  --ss-line-2: rgb(23 37 70 / 0.13);
+  --ss-ink: #171c28;
+  --ss-ink-2: #475063;
+  --ss-ink-3: #646d80;
+  --ss-accent: #2a5bd7;
+  --ss-accent-ink: #ffffff;
+  --ss-ai: #2a5bd7;
+  --ss-pass: #0a7f5c;
+  --ss-warn: #a8620a;
+  --ss-fail: #c9283e;
+  --ss-shadow: 0 0 0 1px rgb(23 37 70 / 0.04), 0 1px 2px -1px rgb(23 37 70 / 0.08), 0 12px 28px -16px rgb(23 37 70 / 0.16);
+  --ss-shadow-sm: 0 0 0 1px rgb(23 37 70 / 0.07), 0 1px 2px -1px rgb(23 37 70 / 0.1), 0 2px 5px rgb(23 37 70 / 0.05);
+  --ss-shadow-lg: 0 0 0 1px rgb(23 37 70 / 0.05), 0 8px 16px -8px rgb(23 37 70 / 0.12), 0 32px 64px -24px rgb(23 37 70 / 0.32);
+  --ss-scrim: rgb(0 0 0 / 0.28);
+  --ss-seg-on: #ffffff;
+  /* Text on tinted chips: a step darker so it clears 4.5:1 on the tint. */
+  --ss-pass-text: #086b4e;
+  --ss-accent-text: #2149ae;
+  --ss-ai-text: #2149ae;
+  --ss-warn-text: #8a5008;
+  --ss-fail-text: #b01f34;
+  --ss-row-hover: rgb(0 0 0 / 0.035);
+  --ss-row-press: rgb(0 0 0 / 0.07);
+  --ss-bar: rgb(255 255 255 / 0.78);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ss-bg: #0c0e12;
+  --ss-bg-2: #1a1e25;
+  --ss-panel: #15181e;
+  --ss-panel-2: #1e232b;
+  --ss-line: rgb(255 255 255 / 0.07);
+  --ss-line-2: rgb(255 255 255 / 0.12);
+  --ss-ink: #f5f5f7;
+  --ss-ink-2: #c7c7cc;
+  --ss-ink-3: #8e8e93;
+  --ss-accent: #6aa8ff;
+  --ss-accent-ink: #06101f;
+  --ss-ai: #6aa8ff;
+  --ss-pass: #3fd69e;
+  --ss-warn: #f2b33d;
+  --ss-fail: #ff6b7d;
+  --ss-shadow: 0 0 0 1px rgb(255 255 255 / 0.06);
+  --ss-shadow-sm: 0 0 0 1px rgb(255 255 255 / 0.09);
+  --ss-shadow-lg: 0 24px 60px -16px rgb(0 0 0 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --ss-scrim: rgb(0 0 0 / 0.55);
+  --ss-seg-on: #333b47;
+  --ss-pass-text: var(--ss-pass);
+  --ss-accent-text: var(--ss-accent);
+  --ss-ai-text: var(--ss-ai);
+  --ss-warn-text: var(--ss-warn);
+  --ss-fail-text: var(--ss-fail);
+  --ss-row-hover: rgb(255 255 255 / 0.04);
+  --ss-row-press: rgb(255 255 255 / 0.08);
+  --ss-bar: rgb(22 22 24 / 0.78);
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--ss-bg);
+  color: var(--ss-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  font-optical-sizing: auto;
+}
+
+/* Light/dark switch: one whole-page crossfade (View Transitions) instead of per-element
+   transitions, so nothing is half-switched mid-fade. No abrupt brightness jump. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: ease;
+}
+
+.ss-backdrop {
+  background-color: var(--ss-bg);
+}
+
+/* Opaque card surface. Hierarchy comes from contrast and a soft shadow, not blur. */
+.ss-glass {
+  background: var(--ss-panel);
+  border: 1px solid transparent;
+  box-shadow: var(--ss-shadow);
+}
+
+/* Sheets and popovers: one elevated material over a dimming scrim. */
+.ss-surface {
+  background: var(--ss-bg-2);
+  border: 1px solid transparent;
+  box-shadow: var(--ss-shadow-lg);
+}
+.ss-scrim {
+  background: var(--ss-scrim);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+@layer components {
+/* One segmented control for every tab set and toggle (iOS style): a sunken track,
+   the selected segment raised on it. */
+.ss-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--ss-panel-2);
+}
+.ss-seg > button {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ss-ink-3);
+  white-space: nowrap;
+  transition: color 120ms, background-color 120ms;
+}
+.ss-seg > button:hover { color: var(--ss-ink); }
+.ss-seg > button[aria-selected="true"],
+.ss-seg > button[aria-checked="true"] {
+  color: var(--ss-ink);
+  background: var(--ss-seg-on);
+  box-shadow: var(--ss-shadow-sm);
+}
+
+/* Inset group: rows that belong together share one rounded card (grouping = meaning). */
+.ss-group {
+  border-radius: 12px;
+  background: var(--ss-panel);
+  box-shadow: var(--ss-shadow-sm);
+  overflow: hidden;
+}
+.ss-group > * + * { border-top: 1px solid var(--ss-line); }
+
+/* A pressable row inside a group: highlight on hover, instant press. */
+.ss-row {
+  display: flex;
+  width: 100%;
+  gap: 10px;
+  padding: 10px 12px;
+  text-align: left;
+  transition: background-color 120ms;
+}
+button.ss-row:not(:disabled):hover { background: var(--ss-row-hover); }
+button.ss-row:not(:disabled):active { transform: none; background: var(--ss-row-press); }
+
+/* Linked cards lift 1px on hover, settle on press. */
+.ss-lift { transition: transform 160ms cubic-bezier(.32,.72,0,1), box-shadow 160ms, background-color 120ms; }
+.ss-lift:hover { transform: translateY(-1px); box-shadow: var(--ss-shadow); }
+.ss-lift:active { transform: translateY(0) scale(0.99); }
+
+/* A tight cluster of related tool buttons (grouping and mapping). */
+.ss-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Toolbar clusters are separated by one short rule, not boxed. */
+@media (min-width: 480px) {
+  .ss-cluster + .ss-cluster { margin-left: 2px; padding-left: 10px; border-left: 1px solid var(--ss-line-2); }
+}
+
+/* Bigger click target than the visible control. --hit-x stays under half the gap, so neighbours never overlap. */
+.ss-hit { position: relative; }
+.ss-hit::after { content: ""; position: absolute; inset: calc(var(--hit-y, 4px) * -1) calc(var(--hit-x, 1px) * -1); }
+
+/* Raised control: depth from a layered shadow. The clear border survives forced-colors mode. */
+.ss-raised {
+  background: var(--ss-seg-on);
+  border: 1px solid transparent;
+  box-shadow: var(--ss-shadow-sm);
+}
+
+/* Horizontal chip row that scrolls instead of wrapping into a wall. */
+.ss-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+.ss-chips::-webkit-scrollbar { display: none; }
+}
+
+/* Floating bar material: translucent with a blur, content stays legible beneath it. */
+.ss-bar {
+  background: var(--ss-bar);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: inset 0 0.5px 0 var(--ss-line-2);
+}
+
+/* Size-specific tracking: tighten large text, small caps-style labels get air. */
+.ss-title { letter-spacing: -0.022em; line-height: 1.15; }
+.ss-label { font-size: 11px; font-weight: 600; letter-spacing: 0.02em; color: var(--ss-ink-3); }
+
+.ss-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Press feedback on pointer-down, instant. */
+@layer base {
+  button:not(:disabled):active {
+    transform: scale(0.96);
+    transition: transform 90ms ease-out;
+  }
+}
+
+/* Editor: textarea over a mirror div that draws highlights */
+.ss-editor-wrap {
+  position: relative;
+}
+.ss-editor-mirror,
+.ss-editor-input {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.65;
+  padding: 20px 22px 80px;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  tab-size: 4;
+  margin: 0;
+  border: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+}
+.ss-editor-mirror {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: transparent;
+  pointer-events: none;
+}
+.ss-editor-input {
+  position: relative;
+  resize: none;
+  background: transparent;
+  color: var(--ss-ink);
+  caret-color: var(--ss-accent);
+  outline: none;
+  overflow-y: auto;
+}
+/* Keyboard focus ring for every control; the editor hides the default outline, so it gets its own. */
+:focus-visible {
+  outline: 2px solid var(--ss-accent);
+  outline-offset: 2px;
+}
+.ss-editor-input:focus-visible {
+  outline-offset: -2px;
+}
+.ss-editor-input::placeholder {
+  color: var(--ss-ink-3);
+}
+.ss-editor-input::selection {
+  background: color-mix(in srgb, var(--ss-accent) 24%, transparent);
+}
+
+.ss-mark {
+  color: transparent;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--mk) 16%, transparent);
+  box-shadow: inset 0 -2px 0 0 var(--mk);
+}
+.ss-mark-ai { --mk: var(--ss-ai); }
+.ss-mark-bait { --mk: var(--ss-fail); }
+.ss-mark-link { --mk: var(--ss-warn); }
+.ss-mark-hashtag { --mk: var(--ss-warn); }
+.ss-mark-dense { --mk: var(--ss-warn); box-shadow: none; background: color-mix(in srgb, var(--ss-warn) 9%, transparent); }
+.ss-mark-hook { --mk: var(--ss-warn); background: transparent; }
+.ss-mark-placeholder { --mk: var(--ss-accent); box-shadow: none; }
+/* The open Health item's text: the one thing lit up, every other mark fades while it is open. */
+.ss-focusing .ss-mark:not(.ss-mark-focus) { background: transparent; box-shadow: none; }
+.ss-mark-focus {
+  --mk: var(--ss-accent);
+  background: color-mix(in srgb, var(--ss-accent) 20%, transparent);
+  box-shadow: inset 0 -2px 0 0 var(--ss-accent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* Tidy line breaks in interface text. The feed preview keeps LinkedIn-like default wrapping. */
+h1, h2, h3 { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+.ss-feed * { text-wrap: wrap; }
+
+/* Score ring */
+.ss-ring-track { stroke: var(--ss-line-2); }
+.ss-ring-value { transition: stroke-dasharray 600ms cubic-bezier(.2,.8,.2,1), stroke 300ms; }
+
+.ss-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+.ss-scroll::-webkit-scrollbar-thumb { background: var(--ss-line-2); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+
+/* Materialize: scale + blur together, critically damped feel (no overshoot). */
+@keyframes ss-in { from { opacity: 0; transform: scale(.96); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+.ss-pop { animation: ss-in 220ms cubic-bezier(.32,.72,0,1); }
+@keyframes ss-fade { from { opacity: 0; } to { opacity: 1; } }
+.ss-fade { animation: ss-fade 180ms ease-out; }
+
+/* Reduced motion: cross-fade only, never slide or scale. */
+@media (prefers-reduced-motion: reduce) {
+  .ss-pop { animation: ss-fade 160ms ease-out; }
+  *, *::before, *::after { transition-duration: 0ms !important; }
+  button:not(:disabled):active { transform: none; }
+  .ss-lift:hover, .ss-lift:active { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ss-scrim { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .ss-bar { background: var(--ss-panel); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  :root { --ss-line: rgb(0 0 0 / 0.3); --ss-line-2: rgb(0 0 0 / 0.45); --ss-ink-3: #48484c; }
+  :root[data-theme="dark"] { --ss-line: rgb(255 255 255 / 0.3); --ss-line-2: rgb(255 255 255 / 0.45); --ss-ink-3: #c7c7cc; }
+}
+
+/* Feed preview card is always light, like the real feed */
+.ss-feed {
+  color-scheme: light;
+  background: #ffffff;
+  color: rgb(0 0 0 / 0.9);
+  font-family: -apple-system, system-ui, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+}
+
