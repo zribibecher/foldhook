@@ -1,51 +1,129 @@
 <div align="center">
 
 # Foldhook
-### The free, open-source LinkedIn writing studio
 
-[![CI](https://img.shields.io/github/actions/workflow/status/zribibecher/scrollstop/deploy.yml?branch=main&label=tests%20%2B%20deploy&style=for-the-badge)](https://github.com/zribibecher/scrollstop/actions)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
-[![Core: Zero Dependencies](https://img.shields.io/badge/Core-Zero--Dependency-purple?style=for-the-badge)](src/core/)
+[![CI](https://github.com/zribibecher/scrollstop/actions/workflows/ci.yml/badge.svg)](https://github.com/zribibecher/scrollstop/actions/workflows/ci.yml)
+![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![Core](https://img.shields.io/badge/core-zero%20dependencies-8a2be2)
+![License](https://img.shields.io/badge/license-MIT-green)
 
-**Format, preview and score your LinkedIn post before you hit publish.**
+**A free, open-source LinkedIn writing studio. Format your post, see where
+"…see more" cuts it, and get a health score before you publish.**
+
 No login. No subscription. Your drafts stay in your browser.
 
-[Live demo](https://zribibecher.github.io/scrollstop/) • [Features](#features) • [Chrome extension](#chrome-extension) • [Core API](#core-api) • [Contributing](#contributing)
+[**Open the studio**](https://zribibecher.github.io/scrollstop/) · [Chrome extension](#chrome-extension) · [How the score works](#how-the-score-works) · [Core API](#core-api)
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/studio-dark.png">
+  <img alt="Foldhook studio: drafts on the left, the post editor in the middle, a post health score of 97 out of 100 on the right" src=".github/assets/studio-light.png" width="100%">
+</picture>
 
 </div>
 
----
-
 ## Why
 
-LinkedIn's editor has no bold or italic, collapses blank lines on mobile, and hides everything after ~140 characters on phones (~210 on desktop) behind "…see more". Paid tools fix this for $20–200 a month. Foldhook does it for free, in the open, and privately.
+LinkedIn's editor has no bold or italic, collapses blank lines on mobile, and
+hides everything after about 140 characters on phones (about 210 on desktop)
+behind "…see more". Paid tools fix this for $20 to $200 a month. Foldhook does
+it for free, in the open, and without an account.
 
-## Features
+## Check before you post
 
-### Write
-- **Unicode styles**: bold, italic, underline from the toolbar. Click again to toggle off. Pasted Markdown also converts bold italic and `code`.
-- **Lists**: bullets and numbered lists that renumber themselves when you delete a line.
-- **Paste from anywhere**: Google Docs, Notion, Word and Markdown formatting is converted on paste.
-- **Auto-format**: isolates the hook, splits dense text into short paragraphs, cleans lists. Your words stay yours.
-- **Blank lines that survive mobile**: copy adds invisible spacers so paragraph breaks render on iOS and Android.
+<img alt="An AI-sounding draft scores 64. 'In today's fast-paced world', 'delve' and 'game-changer' are highlighted in blue, 'Comment YES below' in red, with a ranked to-do list beside them" src=".github/assets/check-ai-tone.png" width="100%">
 
-### Check
-A **post health score** across six categories: hook, readability, authenticity, engagement, reach and accessibility. Problems are highlighted inline in the editor; click a check to jump to it.
-- **AI-tone detector**: flags stock phrases ("In today's fast-paced world", "delve", "game-changer", "It's not just X, it's Y") and em-dash overload.
-- **Engagement-bait check**: "comment YES below", "CFBR", "agree or disagree?".
-- **Mobile fold**: shows exactly where "…see more" cuts, right in the editor.
-- **Reading grade**, sentence length, length sweet spot (1,200–2,500 characters, counted the way LinkedIn counts), saveable structure, links, hashtags.
-- **Screen-reader preview**: hear how styled Unicode is announced aloud before you post it.
+Every draft gets a **post health score** out of 100, split across six
+categories: hook, readability, authenticity, engagement, reach and
+accessibility. Problems are highlighted in the text itself, and the to-do list
+is ranked by how many points each fix is worth. Click an item to jump to it.
 
-> Each rule and its source is listed in [`docs/verification.md`](docs/verification.md). Only the engagement-bait rule is backed by LinkedIn itself; the rest come from large third-party studies or are marked as rules of thumb. Treat scores as guidance and test on your own audience.
+- **AI-tone detector.** Flags stock phrases like "In today's fast-paced world",
+  "delve", "game-changer" and "It's not just X, it's Y", plus em-dash overload.
+- **Engagement bait.** "Comment YES below", "CFBR", "agree or disagree?".
+- **Reading grade** and sentence length, so the post reads in one pass.
+- **Length sweet spot** of 1,200 to 2,500 characters, counted the way LinkedIn
+  counts them.
+- **Saveable structure**, links, hashtags and unfilled `[placeholders]`.
+- **Screen-reader preview.** Hear how styled Unicode is read aloud before you
+  post it.
 
-> ♿ Screen readers may spell out styled letters one by one, and search may not index them. Style only key phrases; the accessibility score warns you past 15%.
+## See the fold
 
-### Organize
-- **Drafts library**: autosaved, searchable, pinnable. Export/import as JSON.
-- **Placeholders**: press Tab to jump between `[brackets]` in a draft; the score flags any left unfilled.
-- **⌘K command palette** for every action. Light theme by default, dark optional.
-- **AI rewrite (optional)**: bring your own Gemini key. It targets the problems the checker found, shows the score before and after, and warns if a number, link or @mention went missing. Off unless you add one.
+<img align="right" alt="Mobile preview of the post with a dashed line where 'see more' cuts it after 82 characters" src=".github/assets/preview-fold.png" width="38%">
+
+The **Preview** tab renders the post as it will appear in the feed, on mobile
+or desktop, and draws a line exactly where LinkedIn cuts it off.
+
+The cutoff is also shown in the editor's status bar ("Fold at 82"), so you can
+keep the hook above it while you write, without switching tabs.
+
+What's above the fold is the only part most people read. If those two lines
+don't earn the tap, the rest of the post doesn't matter.
+
+<br clear="right">
+
+## Write
+
+- **Unicode styles.** Bold, italic and underline from the toolbar or ⌘B / ⌘I.
+  Click again to remove. Pasted Markdown converts bold, italic and `code` too.
+- **Lists** with bullets or numbers that renumber themselves when you delete a
+  line.
+- **Paste from anywhere.** Formatting from Google Docs, Notion, Word and
+  Markdown is converted on paste.
+- **Auto-format.** Isolates the hook, splits dense text into short paragraphs
+  and cleans up lists. Your words stay yours.
+- **Blank lines that survive mobile.** Copy adds invisible spacers so paragraph
+  breaks still show on iOS and Android.
+
+## Organize
+
+- **Drafts library.** Autosaved, searchable and pinnable. Export or import as
+  JSON.
+- **Placeholders.** Press Tab to jump between `[brackets]` in a draft.
+- **⌘K command palette** for every action. Light theme by default, dark
+  optional.
+- **AI rewrite, optional.** Bring your own Gemini key. It targets the problems
+  the checker found, shows the score before and after, and warns if a number,
+  link or @mention went missing. Off unless you add a key.
+
+## Chrome extension
+
+The extension opens the same studio in Chrome's **side panel**, and on
+linkedin.com it adds:
+
+- a **floating format toolbar** when you select text in the post or comment
+  editor,
+- a **live score pill** under the editor (click it to open the studio),
+- an **Insert** button in the side panel that drops your draft into the open
+  composer.
+
+To load it from source:
+
+```bash
+npm run build:ext
+```
+
+Then open `chrome://extensions`, turn on **Developer mode**, click **Load
+unpacked** and pick `dist-ext/`.
+
+Permissions: `storage`, `sidePanel`, `clipboardWrite`, and a content script on
+`www.linkedin.com` only.
+
+## How the score works
+
+Each rule and its source is listed in
+[`docs/verification.md`](docs/verification.md). Only the engagement-bait rule
+is backed by LinkedIn itself. The rest come from large third-party studies or
+are marked as rules of thumb. Treat the score as guidance and test on your own
+audience.
+
+A warning costs half an item's points, a failed item costs all of them.
+
+**About styled text.** Screen readers may spell out Unicode-styled letters one
+by one, and search may not index them. Style only key phrases. The
+accessibility score warns you once more than 15% of the post is styled.
 
 ## Quickstart
 
@@ -60,21 +138,8 @@ npm run dev        # http://localhost:3000
 |---|---|
 | `npm test` | Core unit tests (Vitest) |
 | `npm run typecheck` | TypeScript check for the UI |
-| `npm run build` | Web studio → `dist/` |
-| `npm run build:ext` | Chrome extension → `dist-ext/` |
-
-## Chrome extension
-
-1. `npm run build:ext`
-2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, pick `dist-ext/`.
-3. Click the Foldhook icon to open the studio in the **side panel**.
-
-On linkedin.com the extension also adds:
-- a **floating format toolbar** when you select text in the post or comment editor,
-- a **live score pill** under the editor (click it to open the studio),
-- **Insert** in the side panel, which drops your draft into the open composer.
-
-Permissions: `storage`, `sidePanel`, `clipboardWrite`, and a content script on `www.linkedin.com` only.
+| `npm run build` | Web studio to `dist/` |
+| `npm run build:ext` | Chrome extension to `dist-ext/` |
 
 ## Architecture
 
@@ -96,12 +161,13 @@ src/
 └── extension/       MV3 side panel, background worker, linkedin.com content script
 ```
 
-`src/core/` must stay dependency-free. The web app and the extension mount the same `Studio` component.
+`src/core/` stays dependency-free. The web app and the extension mount the
+same `Studio` component.
 
 ## Core API
 
 ```javascript
-import { applyStyle, toggleBullets, preserveLineBreaks, analyzePostV2, detectAiTone } from './src/core/index.js';
+import { applyStyle, toggleBullets, analyzePostV2, detectAiTone } from './src/core/index.js';
 
 applyStyle('Hello World', 'sansBold');          // "𝗛𝗲𝗹𝗹𝗼 𝗪𝗼𝗿𝗹𝗱"
 toggleBullets('Item 1\nItem 2', 'bullet');     // "• Item 1\n• Item 2"
@@ -116,11 +182,14 @@ detectAiTone(post).hits;                        // [{ label: 'delve', start, end
 
 ## Privacy
 
-Drafts and settings are stored in your browser (localStorage, plus `chrome.storage` in the extension). The only network request Foldhook makes is the optional AI rewrite, sent to Google with your own key.
+Drafts and settings are stored in your browser (localStorage, plus
+`chrome.storage` in the extension). The only network request Foldhook makes is
+the optional AI rewrite, sent to Google with your own key.
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md). Linter rules need a public source, and UI text must call unofficial findings heuristics.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md). New linter rules need a public
+source, and UI text must call unofficial findings heuristics.
 
 ## License
 
