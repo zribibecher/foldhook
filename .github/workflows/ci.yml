@@ -4,13 +4,27 @@ on:
   pull_request:
   push:
     branches-ignore: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A new push to the same branch/PR cancels the run it replaces.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  HUSKY: '0'
+  npm_config_audit: 'false'
+  npm_config_fund: 'false'
+
 jobs:
+  # Four independent jobs run in parallel, so the slowest one sets the wall time.
   test:
+    name: Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -21,6 +35,75 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm test
+
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
       - run: npm run typecheck
+
+  build:
+    name: Build + release gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
       - run: npm run build
       - run: npm run build:ext
+      # Versions in sync, permissions unchanged, CSP Gemini-only, no eval/remote code, core stays dependency-free.
+      - run: node scripts/verify-build.mjs
+      - name: Package extension
+        run: |
+          V=$(node -p "require('./package.json').version")
+          mkdir -p release
+          (cd dist-ext && zip -qr "../release/foldhook-$V.zip" . -x '*.DS_Store')
+          unzip -p "release/foldhook-$V.zip" manifest.json > /dev/null   # manifest must sit at the zip root
+          ls -l release
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: foldhook-extension
+          path: release/*.zip
+          retention-days: 14
+          if-no-files-found: error
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      # Shipped dependencies only. Fails on high/critical.
+      - run: npm audit --omit=dev --audit-level=high
+
+  # One stable name for branch protection: require only "CI passed".
+  ci-passed:
+    name: CI passed
+    if: always()
+    needs: [test, typecheck, build, audit]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo '${{ toJSON(needs.*.result) }}'
+          [[ '${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}' == 'false' ]]
