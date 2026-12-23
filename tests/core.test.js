@@ -23,7 +23,6 @@ import {
 import {
   analyzePost,
   LINKEDIN_MAX_CHARS,
-  MOBILE_CUTOFF_CHARS
 } from '../src/core/linter.js';
 import {
   organizePostStructure
@@ -239,19 +238,17 @@ describe('Foldhook Core - Health Linter Engine', () => {
     expect(audit.cutoff.mobile.visibleSnippet).toContain('Line 3');
     expect(audit.cutoff.mobile.visibleSnippet).not.toContain('Line 4');
 
-    // Desktop: ~210 characters hit before 5 lines here, so the cut lands inside line 4.
+    // Desktop shows 3 lines too.
     expect(audit.cutoff.desktop.isCutoff).toBe(true);
     expect(audit.cutoff.desktop.visibleSnippet).toContain('Line 3');
-    expect(Array.from(audit.cutoff.desktop.visibleSnippet).length).toBeLessThanOrEqual(210);
-    expect(audit.cutoff.desktop.visibleSnippet).not.toContain('Line 5');
+    expect(audit.cutoff.desktop.visibleSnippet).not.toContain('Line 4');
 
-    // Short lines: the line limit (3 mobile / 5 desktop) decides.
     const shortLines = ['One', 'Two', 'Three', 'Four', 'Five', 'Six'].join('\n');
     const shortAudit = analyzePost(shortLines);
     expect(shortAudit.cutoff.mobile.visibleSnippet).toContain('Three');
     expect(shortAudit.cutoff.mobile.visibleSnippet).not.toContain('Four');
-    expect(shortAudit.cutoff.desktop.visibleSnippet).toContain('Five');
-    expect(shortAudit.cutoff.desktop.visibleSnippet).not.toContain('Six');
+    expect(shortAudit.cutoff.desktop.visibleSnippet).toContain('Three');
+    expect(shortAudit.cutoff.desktop.visibleSnippet).not.toContain('Four');
   });
 
   it('penalizes posts exceeding the 3,000 character limit', () => {
@@ -515,7 +512,7 @@ describe('P0 regressions (2026-11-30 sweep)', () => {
     const visible = Array.from(audit.cutoff.mobile.visibleSnippet).length;
     expect(audit.cutoff.mobile.isCutoff).toBe(true);
     expect(visible).toBeGreaterThan(100);
-    expect(visible).toBeLessThanOrEqual(MOBILE_CUTOFF_CHARS);
+    expect(visible).toBeLessThanOrEqual(170); // 3 lines on a phone; UTF-16 units would give twice that
     expect(audit.cutoff.mobile.visibleSnippet + audit.cutoff.mobile.hiddenSnippet).toBe(boldPost);
   });
 

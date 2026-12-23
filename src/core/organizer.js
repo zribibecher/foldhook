@@ -311,7 +311,7 @@ export function buildRewritePrompt(rawText, issues = []) {
 Rules:
 1. Keep every fact, number, name, link, @mention and claim exactly as written. Never invent facts, results, stories or quotes. Never remove a number.
 2. Keep the author's voice, person (I/we) and language. Change as few words as needed.
-3. First line: one short sentence (under about 120 characters) that makes the point or opens the story. Put a blank line after it. On mobile LinkedIn shows roughly the first 140 characters or 3 lines before "see more".
+3. First line: one short sentence (under about 120 characters) that makes the point or opens the story. Put a blank line after it. On mobile LinkedIn shows only the first 3 lines (roughly 140 characters, blank lines count) before "see more".
 4. Paragraphs of 1 to 2 short sentences, separated by a blank line. Plain words, short sentences.
 5. Lists: one item per line, starting with "• " or "1. ". Never combine both.
 6. If the draft has no question for readers, you may end with one specific question about their own experience. Never use engagement bait ("comment YES", "agree?", "like if", "repost if", "CFBR", "thoughts?").

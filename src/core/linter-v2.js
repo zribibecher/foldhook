@@ -4,7 +4,7 @@
  * Sources (see docs/verification.md for detail and confidence):
  * - Engagement bait: LinkedIn newsroom, "How LinkedIn Is Improving the Feed…" (2026) names
  *   "comment to agree" prompts and engagement bait as content it is reducing. Official.
- * - Fold: ~140 chars / 3 lines mobile, ~210 / 5 desktop (community measurements, 2026).
+ * - Fold: 3 lines as displayed, on mobile and desktop (community measurements, 2026). See fold.js.
  * - Length: AuthoredUp, 709k posts Jul 2025–Jun 2026, normalized per author: text posts do
  *   best around 1,200–1,500 chars; under 400 chars ~14% below the author's usual reach.
  * - Links: third-party studies, e.g. ~19% lower median reach over 1.3M posts. Not official.
@@ -161,7 +161,7 @@ export function analyzePostV2(text = '') {
     id: 'hook-fold', category: 'hook', weight: 45,
     status: hookCut ? 'fail' : 'pass',
     title: hookCut ? 'Hook is cut off on mobile' : 'Hook fits above the mobile fold',
-    detail: hookCut ? `Phones show about ${MOBILE_CUTOFF_CHARS} characters or 3 lines before "…see more". Your first line doesn't fit.` : 'Readers see the full first line before "…see more".',
+    detail: hookCut ? `Phones show 3 lines, about ${MOBILE_CUTOFF_CHARS} characters of plain text, before "…see more". Your first line doesn't fit.` : 'Readers see the full first line before "…see more".',
     why: 'On phones, LinkedIn hides everything after roughly the first 3 lines behind "…see more". A hook that is cut mid-sentence gives people no reason to tap.',
     fix: hookCut ? `Your first line is ${firstLen} characters and the fold falls at about ${foldChars}. Trim ${Math.max(1, firstLen - foldChars)} characters, or put the payoff first and the setup after.` : '',
     value: `${firstLen} characters`, target: `about ${MOBILE_CUTOFF_CHARS} or fewer`,

@@ -5,18 +5,14 @@
 
 import { isStyledUnicode } from './unicode-map.js';
 import { countWords } from './lang.js';
+import { findFold, FOLD_LINES, MOBILE_TEXT_WIDTH, DESKTOP_TEXT_WIDTH } from './fold.js';
 
-// LinkedIn doesn't publish the fold. Community measurements (AuthoredUp, updated Nov 2026;
-// PostTruncate, LinkedInFormatter 2026) agree on ~140 chars / 3 lines on mobile and
-// ~210 chars / 5 lines on desktop, with blank lines counting as lines.
 export const LINKEDIN_MAX_CHARS = 3000;
 /** A question mark (also Arabic ؟ and full-width ？) may be followed by quotes, brackets, emoji and hashtags. */
 const CLOSERS = String.raw`[\s"'“”‘’»)\]*_\uFE0F\u200D\p{Extended_Pictographic}]*`;
 export const QUESTION_END = new RegExp(String.raw`[?？؟]${CLOSERS}(?:(?:#[^\s#]+${CLOSERS})+)?$`, 'u');
+/** Roughly what 3 full lines hold on a phone. For copy only: the cut itself comes from fold.js. */
 export const MOBILE_CUTOFF_CHARS = 140;
-export const MOBILE_CUTOFF_LINES = 3;
-export const DESKTOP_CUTOFF_CHARS = 210;
-export const DESKTOP_CUTOFF_LINES = 5;
 
 /**
  * Length as LinkedIn's 3,000 limit counts it: UTF-16 units, so emoji and styled
@@ -54,7 +50,7 @@ export function analyzePost(text = '') {
   const mentionMetrics = auditMentions(text);
 
   // 4. "See More" Cutoff Calculations
-  const cutoffMetrics = calculateCutoff(text, lines);
+  const cutoffMetrics = calculateCutoff(text);
 
   // 5. Algorithm & Engagement Health Audit
   const hasExternalLinks = /(?:https?:\/\/|\bwww\.)[^\s]+/i.test(text);
@@ -247,83 +243,20 @@ function auditMentions(text) {
   };
 }
 
-/**
- * Calculates exact "See More" cutoff point for Mobile and Desktop views.
- */
-/**
- * Returns the UTF-16 index where a post longer than maxChars code points gets cut,
- * snapping back to the last space or line break if it falls after minChars code points. -1 if no cut.
- */
-function charCutIndex(text, maxChars, minChars) {
-  const chars = Array.from(text);
-  if (chars.length <= maxChars) return -1;
-  const candidate = chars.slice(0, maxChars).join('');
-  const minIndex = chars.slice(0, minChars).join('').length;
-  // A line break is a word boundary too: a cut that lands on line 2 keeps line 1 whole.
-  const lastSpace = Math.max(candidate.lastIndexOf(' '), candidate.lastIndexOf('\n'), candidate.lastIndexOf('\t'));
-  return lastSpace > minIndex ? lastSpace : candidate.length;
-}
-
-function calculateCutoff(text, lines) {
-  // All thresholds are in user-visible characters (code points). Styled Unicode letters are
-  // 2 UTF-16 units each, so text.length would cut bold-heavy posts at half the real limit.
-  // Returned cutoffIndex stays a UTF-16 index so callers can text.slice() with it.
-  const cp = (s) => Array.from(s).length;
-
-  // Mobile Cutoff: 3 lines OR 210 chars
-  let mobileCutoffIndex = -1;
-  let mobileSnippet = text;
-  let isMobileCutoff = false;
-
-  if (lines.length > MOBILE_CUTOFF_LINES) {
-    isMobileCutoff = true;
-    mobileSnippet = lines.slice(0, MOBILE_CUTOFF_LINES).join('\n');
-    mobileCutoffIndex = mobileSnippet.length;
-  }
-
-  const mobileCharCut = charCutIndex(text, MOBILE_CUTOFF_CHARS, 100);
-  if (mobileCharCut !== -1 && (!isMobileCutoff || cp(mobileSnippet) > MOBILE_CUTOFF_CHARS)) {
-    isMobileCutoff = true;
-    mobileCutoffIndex = mobileCharCut;
-    mobileSnippet = text.slice(0, mobileCutoffIndex);
-  }
-
-  // Desktop Cutoff: 5 lines OR 300 chars
-  let desktopCutoffIndex = -1;
-  let desktopSnippet = text;
-  let isDesktopCutoff = false;
-
-  if (lines.length > DESKTOP_CUTOFF_LINES) {
-    isDesktopCutoff = true;
-    desktopSnippet = lines.slice(0, DESKTOP_CUTOFF_LINES).join('\n');
-    desktopCutoffIndex = desktopSnippet.length;
-  }
-
-  const desktopCharCut = charCutIndex(text, DESKTOP_CUTOFF_CHARS, 150);
-  if (desktopCharCut !== -1 && (!isDesktopCutoff || cp(desktopSnippet) > DESKTOP_CUTOFF_CHARS)) {
-    isDesktopCutoff = true;
-    desktopCutoffIndex = desktopCharCut;
-    desktopSnippet = text.slice(0, desktopCutoffIndex);
-  }
-
-  return {
-    mobile: {
-      isCutoff: isMobileCutoff,
-      cutoffIndex: mobileCutoffIndex,
-      visibleSnippet: mobileSnippet,
-      hiddenSnippet: isMobileCutoff ? text.slice(mobileCutoffIndex) : '',
-      cutoffLine: MOBILE_CUTOFF_LINES,
-      maxChars: MOBILE_CUTOFF_CHARS
-    },
-    desktop: {
-      isCutoff: isDesktopCutoff,
-      cutoffIndex: desktopCutoffIndex,
-      visibleSnippet: desktopSnippet,
-      hiddenSnippet: isDesktopCutoff ? text.slice(desktopCutoffIndex) : '',
-      cutoffLine: DESKTOP_CUTOFF_LINES,
-      maxChars: DESKTOP_CUTOFF_CHARS
-    }
+/** The "see more" cut on phones and on desktop. */
+function calculateCutoff(text) {
+  const cut = (width) => {
+    const { isCutoff, cutoffIndex, visibleLines } = findFold(text, width);
+    return {
+      isCutoff,
+      cutoffIndex,
+      visibleLines,
+      visibleSnippet: isCutoff ? text.slice(0, cutoffIndex) : text,
+      hiddenSnippet: isCutoff ? text.slice(cutoffIndex) : '',
+      cutoffLine: FOLD_LINES
+    };
   };
+  return { mobile: cut(MOBILE_TEXT_WIDTH), desktop: cut(DESKTOP_TEXT_WIDTH) };
 }
 
 /**
@@ -569,10 +502,7 @@ function createEmptyAnalysis() {
       hashtags: { count: 0, items: [], hasBrokenTags: false, brokenTags: [], optimalCount: false },
       mentions: { count: 0, items: [] }
     },
-    cutoff: {
-      mobile: { isCutoff: false, cutoffIndex: -1, visibleSnippet: '', hiddenSnippet: '', cutoffLine: MOBILE_CUTOFF_LINES, maxChars: MOBILE_CUTOFF_CHARS },
-      desktop: { isCutoff: false, cutoffIndex: -1, visibleSnippet: '', hiddenSnippet: '', cutoffLine: DESKTOP_CUTOFF_LINES, maxChars: DESKTOP_CUTOFF_CHARS }
-    },
+    cutoff: calculateCutoff(''),
     score: 100,
     status: 'Ready to write',
     warnings: [],

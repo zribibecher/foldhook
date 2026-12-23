@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'preact/hooks';
-import { toScreenReaderSegments } from '../../core/index.js';
+import { useState, useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { toScreenReaderSegments, MOBILE_TEXT_WIDTH, DESKTOP_TEXT_WIDTH } from '../../core/index.js';
 import type { Settings } from '../store';
 
 interface FeedProps {
@@ -8,22 +8,39 @@ interface FeedProps {
   settings: Settings;
   cutoffIndex: number;
   isCutoff: boolean;
+  /** The lines above the fold, wrapped as the feed wraps them. */
+  visibleLines: string[];
 }
 
+const CARD_PADDING = 12;
+
 /** Generic feed card. Mimics feed layout and the "…see more" fold, no third-party branding. */
-export function FeedPreview({ text, device, settings, cutoffIndex, isCutoff }: FeedProps) {
+export function FeedPreview({ text, device, settings, cutoffIndex, isCutoff, visibleLines }: FeedProps) {
   const [expanded, setExpanded] = useState(false);
   useEffect(() => setExpanded(false), [device]);
   const name = settings.displayName.trim() || 'Your Name';
   const headline = settings.headline.trim() || 'Your headline';
   const initials = name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'YN';
-  const above = text.slice(0, cutoffIndex).replace(/\s+$/, '');
   const below = text.slice(cutoffIndex).replace(/^\s+/, '');
 
+  // The card keeps the feed's real width, or lines would wrap elsewhere. A narrow panel zooms it out.
+  const cardWidth = (device === 'mobile' ? MOBILE_TEXT_WIDTH : DESKTOP_TEXT_WIDTH) + CARD_PADDING * 2;
+  const frame = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(cardWidth);
+  useLayoutEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const measure = () => el.clientWidth && setRoom(el.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div class="mx-auto transition-[max-width] duration-300" style={{ maxWidth: device === 'mobile' ? 375 : 555 }}>
-      <article class="ss-feed overflow-hidden rounded-lg shadow-[0_1px_2px_rgb(0_0_0/0.06),0_8px_24px_-12px_rgb(0_0_0/0.18)] ring-1 ring-black/[0.06]">
-        <header class="flex items-start gap-2.5 px-4 pt-3">
+    <div ref={frame}>
+      <article style={{ width: cardWidth, zoom: Math.min(1, room / cardWidth) }} class="mx-auto ss-feed overflow-hidden rounded-lg shadow-[0_1px_2px_rgb(0_0_0/0.06),0_8px_24px_-12px_rgb(0_0_0/0.18)] ring-1 ring-black/[0.06]">
+        <header class="flex items-start gap-2.5 px-3 pt-3">
           <div class="grid size-12 shrink-0 place-items-center rounded-full bg-[#1a5fd0] text-sm font-semibold text-white">{initials}</div>
           <div class="min-w-0 flex-1 leading-tight">
             <div class="truncate text-sm font-semibold">{name}</div>
@@ -32,18 +49,21 @@ export function FeedPreview({ text, device, settings, cutoffIndex, isCutoff }: F
           </div>
           <span class="text-xl leading-none text-black/50" aria-hidden="true">···</span>
         </header>
-        <div dir="auto" class="px-4 pb-2 pt-2 text-[14px] leading-[1.45]" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+        <div dir="auto" class="px-3 pb-2 pt-2 text-[14px] leading-[1.45]" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
           {!text && <span class="italic text-black/40">Your post preview appears here.</span>}
           {text && !isCutoff && text}
           {text && isCutoff && (
             <>
-              {above}
-              {!expanded && '… '}
-              {!expanded && (
-                <button type="button" class="text-black/60 hover:text-[#0a66c2] hover:underline" onClick={() => setExpanded(true)}>
-                  see more
-                </button>
-              )}
+              {/* A few px of slack, so a line that just fits doesn't wrap again with this device's font. */}
+              <div style={{ marginInlineEnd: -8, tabSize: 1 }}>
+                {visibleLines.join('\n')}
+                {!expanded && '… '}
+                {!expanded && (
+                  <button type="button" class="text-black/60 hover:text-[#0a66c2] hover:underline" onClick={() => setExpanded(true)}>
+                    more
+                  </button>
+                )}
+              </div>
               {/* The fold, drawn only here in the preview. */}
               <div class="my-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-[#1a5fd0]" style={{ whiteSpace: 'normal' }}>
                 <span class="flex-1 border-t-2 border-dashed border-[#1a5fd0]/50" />
