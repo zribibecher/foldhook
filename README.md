@@ -26,8 +26,8 @@ No login. No subscription. Your drafts stay in your browser.
 ## Why
 
 LinkedIn's editor has no bold or italic, collapses blank lines on mobile, and
-hides everything after about 140 characters on phones (about 210 on desktop)
-behind "…see more". Paid tools fix this for $20 to $200 a month. Foldhook does
+hides everything after the third line (roughly 140 characters on phones, 225 on
+desktop) behind "…see more". Paid tools fix this for $20 to $200 a month. Foldhook does
 it for free, in the open, and without an account.
 
 ## Check before you post

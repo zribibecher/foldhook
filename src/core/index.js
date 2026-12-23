@@ -6,6 +6,7 @@
 export * from './unicode-map.js';
 export * from './spacer.js';
 export * from './parser.js';
+export * from './fold.js';
 export * from './linter.js';
 export * from './linter-v2.js';
 export * from './guidance.js';

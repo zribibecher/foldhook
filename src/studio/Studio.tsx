@@ -411,7 +411,7 @@ export function Studio({ embedded = false, onInsert }: { embedded?: boolean; onI
         </span>
       </div>
       <div class="rounded-[20px] bg-panel-2 px-3 py-4">
-        <FeedPreview text={text} device={settings.previewDevice} settings={settings} isCutoff={deviceCut.isCutoff} cutoffIndex={deviceCut.cutoffIndex} />
+        <FeedPreview text={text} device={settings.previewDevice} settings={settings} isCutoff={deviceCut.isCutoff} cutoffIndex={deviceCut.cutoffIndex} visibleLines={deviceCut.visibleLines} />
       </div>
     </div>
   );
@@ -525,7 +525,8 @@ export function Studio({ embedded = false, onInsert }: { embedded?: boolean; onI
         <main class="flex min-h-0 flex-1 gap-3 p-3">
           {layout === 'wide' && <aside class="ss-glass w-[300px] shrink-0 overflow-hidden rounded-2xl">{sidebar}</aside>}
           <section class="ss-glass min-w-0 flex-1 overflow-hidden rounded-2xl">{editor}</section>
-          <aside class="ss-glass w-[380px] shrink-0 overflow-hidden rounded-2xl">{rightPanel}</aside>
+          {/* The desktop feed card is 550px wide: give it room so its text stays readable. */}
+          <aside class="ss-glass shrink-0 overflow-hidden rounded-2xl" style={{ width: layout === 'wide' && rightTab === 'preview' && settings.previewDevice === 'desktop' ? 'min(600px, 42vw)' : 380 }}>{rightPanel}</aside>
         </main>
       )}
 
