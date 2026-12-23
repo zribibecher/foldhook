@@ -1,7 +1,7 @@
 # Chrome Web Store listing: Foldhook
 
 Everything to paste into the developer dashboard, field by field.
-Assets are in `store/assets/`. The upload zip is `release/foldhook-1.0.0.zip` (built from `dist-ext/`).
+Assets are in `store/assets/`. The upload zip is `release/foldhook-1.1.0.zip` (built from `dist-ext/`).
 
 This is the one listing source. The older `LISTING.draft.md` was merged in and set aside in `_removed/`.
 The side-panel-only build (`npm run build:ext:panel`) has no content script: for it, drop the linkedin.com host permission paragraph, the Insert and on-page bar sentences, and keep the rest.
@@ -117,5 +117,5 @@ Nothing is sent to the developer. There is no server.
 
 1. Pay the one-time $5 developer registration fee and finish account setup.
 2. Merge to `main` so the privacy policy URL is live. The dashboard will check the link.
-3. Upload `release/foldhook-1.0.0.zip`, fill in the fields above, add the assets.
+3. Upload `release/foldhook-1.1.0.zip`, fill in the fields above, add the assets.
 4. Choose visibility (Public or Unlisted) and submit. Google says review can take up to a week.

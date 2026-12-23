@@ -3,7 +3,7 @@
 # Foldhook
 
 [![CI](https://github.com/zribibecher/foldhook/actions/workflows/ci.yml/badge.svg)](https://github.com/zribibecher/foldhook/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![Version](https://img.shields.io/badge/version-1.1.0-blue)
 ![Core](https://img.shields.io/badge/core-zero%20dependencies-8a2be2)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
