@@ -8,8 +8,8 @@
  * LinkedIn's DOM changes often; selectors are deliberately generic.
  */
 import { toggleStyle, toPlainAscii, analyzePostV2 } from '../core/index.js';
+import { EDITOR_SELECTOR, isPostEditor, findComposer, uiParent, writingArea, insertDraft, editorIO, type InsertResult } from './composer';
 
-const EDITOR_SELECTOR = '[contenteditable="true"][role="textbox"], .ql-editor[contenteditable="true"]';
 const ACCENT = '#0a66c2';
 const MIN_CHARS = 20;
 const RING = 2 * Math.PI * 15; // circumference of the chip ring (r=15)
@@ -194,6 +194,10 @@ root.append(
       mk('div', { class: 'msg', role: 'status' })))
 );
 document.documentElement.appendChild(host);
+const mountFor = (ed: HTMLElement) => {
+  const parent = uiParent(ed);
+  if (host.parentElement !== parent) parent.appendChild(host);
+};
 
 const ui = root.querySelector<HTMLDivElement>('.ui')!;
 const bar = root.querySelector<HTMLDivElement>('.bar')!;
@@ -209,13 +213,15 @@ const editorOf = (node: Node | null): HTMLElement | null => {
 // ── Selection toolbar ─────────────────────────────────────────
 document.addEventListener('selectionchange', () => {
   const sel = window.getSelection();
-  if (!sel || sel.isCollapsed || !sel.rangeCount || !editorOf(sel.anchorNode)) {
+  const ed = sel && editorOf(sel.anchorNode);
+  if (!sel || sel.isCollapsed || !sel.rangeCount || !ed) {
     bar.classList.remove('on');
   } else {
     const rect = sel.getRangeAt(0).getBoundingClientRect();
     if (rect.width || rect.height) {
       bar.style.left = `${Math.max(90, Math.min(window.innerWidth - 90, rect.left + rect.width / 2))}px`;
       bar.style.top = `${Math.max(44, rect.top - 8)}px`;
+      mountFor(ed);
       bar.classList.add('on');
     }
   }
@@ -232,20 +238,6 @@ bar.addEventListener('click', (e) => {
   const next = style === 'plain' ? toPlainAscii(text) : toggleStyle(text, style);
   document.execCommand('insertText', false, next);
 });
-
-// ── Which editors get a score ─────────────────────────────────
-// Comment and reply boxes are scored with post rules otherwise ("No closing question" on a comment),
-// and tiny fields have no room for a gauge, so only post-sized composers qualify.
-function isPostEditor(ed: HTMLElement) {
-  const hint = [ed.getAttribute('aria-label'), ed.getAttribute('aria-placeholder'), ed.dataset.placeholder, ed.closest('form')?.getAttribute('aria-label')]
-    .join(' ')
-    .toLowerCase();
-  // English, French, German, Spanish, Arabic labels for comment, reply and message boxes.
-  if (/comment|repl|message|nachricht|kommentar|antwort|mensaje|comentario|réponse|تعليق|رد|رسالة/.test(hint)) return false;
-  // Whatever the UI language: comment forms and the messaging overlay are never the post composer.
-  if (ed.closest('[class*="comments-comment"], [class*="comment-box"], .msg-form, [class*="msg-overlay"], [class*="msg-convo"]')) return false;
-  return ed.getBoundingClientRect().height >= 60;
-}
 
 // ── Theme: match LinkedIn's background ───────────────────────
 function pageTheme(from: Element): 'light' | 'dark' {
@@ -391,6 +383,7 @@ function update() {
   // Too few words of the writer's own to score (or an unfilled template): no gauge yet.
   if (analysis.pending) return hideAll();
   render(analysis, isNew);
+  mountFor(ed);
   chip.classList.add('on');
   place();
 }
@@ -400,7 +393,7 @@ function place() {
   const ed = lastEditor;
   if (!ed || !chip.classList.contains('on')) return;
   if (!ed.isConnected) return hideAll();
-  const r = ed.getBoundingClientRect();
+  const r = writingArea(ed).getBoundingClientRect();
   const bottom = Math.min(r.bottom, window.innerHeight - 8);
   const top = Math.max(r.top, 8);
   if (bottom - top < 44) {
@@ -486,11 +479,14 @@ document.addEventListener('focusin', (e) => {
   }
 });
 document.addEventListener('focusout', () => setTimeout(update, 150));
-document.addEventListener('input', (e) => {
+// LinkedIn's editor handles a paste itself and fires no input event, so both can change the text.
+const textChanged = (e: Event) => {
   if (!editorOf(e.target as Node)) return;
   clearTimeout(scoreTimer);
   scoreTimer = window.setTimeout(update, 300);
-});
+};
+document.addEventListener('input', textChanged);
+document.addEventListener('paste', textChanged, true);
 window.addEventListener('scroll', place, { passive: true, capture: true }); // capture: LinkedIn's composer scrolls inside a modal
 window.addEventListener('resize', place, { passive: true });
 const grow = new ResizeObserver(() => place());
@@ -522,31 +518,16 @@ $('.open').addEventListener('click', () => {
 });
 
 // ── Insert from side panel ────────────────────────────────────
+let inserting: Promise<InsertResult> | null = null; // a second click while one runs shares its result
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg?.type !== 'scrollstop:insert' || typeof msg.text !== 'string') return;
   // Only the post composer: never a comment, reply or message box that happened to have focus last.
-  const target = lastEditor?.isConnected && isPostEditor(lastEditor)
-    ? lastEditor
-    : [...document.querySelectorAll<HTMLElement>(EDITOR_SELECTOR)].find((ed) => ed.isConnected && isPostEditor(ed));
+  const target = lastEditor?.isConnected && isPostEditor(lastEditor) ? lastEditor : findComposer(document);
   if (!target) {
     reply({ ok: false, error: 'Open the LinkedIn post composer first' });
     return;
   }
-  target.focus();
-  // Place the caret at the end so existing text is kept.
-  const range = document.createRange();
-  range.selectNodeContents(target);
-  range.collapse(false);
-  const sel = window.getSelection();
-  sel?.removeAllRanges();
-  sel?.addRange(range);
-
-  // Existing text stays; start the new text on its own paragraph instead of gluing it to the last word.
-  const text = target.innerText.trim() ? `\n\n${msg.text}` : msg.text;
-  // Paste is what LinkedIn's editor handles best (keeps line breaks); fall back to insertText.
-  const dt = new DataTransfer();
-  dt.setData('text/plain', text);
-  const handled = !target.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
-  if (!handled) document.execCommand('insertText', false, text);
-  reply({ ok: true });
+  inserting ??= insertDraft(editorIO(target), msg.text).finally(() => (inserting = null));
+  inserting.then(reply, () => reply({ ok: false, error: 'Couldn’t insert the draft. Copy it and paste it in.' }));
+  return true; // keep the channel open for the async reply
 });

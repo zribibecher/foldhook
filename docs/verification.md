@@ -31,7 +31,7 @@ Every user-facing claim in the linter and the UI is listed here with its source 
 | Item | Status |
 |---|---|
 | Gemini key sent in `x-goog-api-key` header (not URL) | Verified against Google docs |
-| LinkedIn composer is Quill `.ql-editor`; insert via paste event, fallback `insertText` | Verified approach; **needs a manual test on linkedin.com** |
+| LinkedIn composer is Tiptap/ProseMirror (`componentkey="ShareBox_textEditor"`, 27px tall when empty), in the page itself; insert via paste event, fallback `insertText` | Checked on linkedin.com 2026-12-24 |
 | `chrome.sidePanel.open()` needs a user gesture | Verified. Forwarding it from the content script is unreliable, so the background now replies `{ok:false}` and the pill says "Click the Foldhook toolbar icon". |
 
 ## Test results (2026-12-07, local)
