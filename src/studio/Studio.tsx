@@ -23,7 +23,9 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
 const MOD = isMac ? '⌘' : 'Ctrl+';
 const ANALYSIS_DEBOUNCE_MS = 150;
 
-export function Studio({ embedded = false, onInsert }: { embedded?: boolean; onInsert?: (text: string) => Promise<string> }) {
+export type InsertOutcome = { ok: boolean; msg: string };
+
+export function Studio({ embedded = false, onInsert }: { embedded?: boolean; onInsert?: (text: string) => Promise<InsertOutcome> }) {
   const [drafts, setDrafts] = useState<Draft[]>(loadDrafts);
   const [activeId, setActiveId] = useState<string>(() => loadActiveId(drafts));
   const [settings, setSettings] = useState<Settings>(loadSettings);
@@ -36,7 +38,7 @@ export function Studio({ embedded = false, onInsert }: { embedded?: boolean; onI
   const [showHighlights, setShowHighlights] = useState(true);
   /** The to-do item open in the Health panel; its part of the post is lit up in the editor. */
   const [openCheck, setOpenCheck] = useState<string | null>(null);
-  const [toast, setToast] = useState<{ msg: string; key: number } | null>(null);
+  const [toast, setToast] = useState<{ msg: string; key: number; copy?: boolean } | null>(null);
   const [width, setWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1400);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
@@ -101,7 +103,7 @@ export function Studio({ embedded = false, onInsert }: { embedded?: boolean; onI
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  const notify = useCallback((msg: string) => setToast({ msg, key: Date.now() }), []);
+  const notify = useCallback((msg: string, copy = false) => setToast({ msg, copy, key: Date.now() }), []);
   // A failed save would otherwise lose work silently on reload. Say so, at most every 15 s.
   useEffect(() => {
     let last = 0;
@@ -113,7 +115,7 @@ export function Studio({ embedded = false, onInsert }: { embedded?: boolean; onI
   }, [notify]);
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2200);
+    const t = setTimeout(() => setToast(null), toast.copy ? 8000 : 2200) /* time to reach the Copy button */;
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -206,7 +208,8 @@ export function Studio({ embedded = false, onInsert }: { embedded?: boolean; onI
   const insertIntoPage = async () => {
     if (!onInsert) return;
     if (!text.trim()) return notify('Nothing to insert yet');
-    notify(await onInsert(preserveLineBreaks(text)));
+    const res = await onInsert(preserveLineBreaks(text));
+    notify(res.msg, !res.ok);
   };
 
   const jumpTo = (c: Check) => {
@@ -559,7 +562,12 @@ export function Studio({ embedded = false, onInsert }: { embedded?: boolean; onI
 
       {toast && (
         <div key={toast.key} role="status" class="ss-surface ss-pop fixed bottom-16 left-1/2 z-50 -translate-x-1/2 rounded-2xl px-4 py-2.5 text-xs font-medium sm:bottom-6">
-          {toast.msg}
+          {toast.msg}{' '}
+          {toast.copy && (
+            <button type="button" onClick={copyForLinkedIn} class="font-semibold text-accent-text hover:underline">
+              Copy
+            </button>
+          )}
         </div>
       )}
     </div>

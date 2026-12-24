@@ -21,6 +21,7 @@ import { guideCheck } from './guidance.js';
 import { rankHashtags, HASHTAG_KEEP } from './hashtags.js';
 import { isRealPlaceholder } from './placeholders.js';
 import { detectLanguage, countWords } from './lang.js';
+import { cleanLineBreaks, isPreservedBlankLine } from './spacer.js';
 
 export const CATEGORIES = [
   { id: 'hook', label: 'Hook', weight: 22 },
@@ -171,7 +172,8 @@ export function analyzePostV2(text = '') {
 
   if (nonEmpty.length > 1) {
     const secondLine = lines[lines.indexOf(lines.find((l) => l.trim())) + 1] ?? '';
-    const gap = secondLine.trim() === '';
+    // Insert puts an invisible spacer on blank lines (see spacer.js), so a preserved blank line counts too.
+    const gap = secondLine.trim() === '' || isPreservedBlankLine(secondLine);
     add({
       id: 'hook-space', category: 'hook', weight: 15,
       status: gap ? 'pass' : 'warn',
@@ -316,9 +318,11 @@ export function analyzePostV2(text = '') {
     evidence: 'official',
     ranges: baitRanges
   });
-  const endsWithQuestion = QUESTION_END.test(plain.trim());
+  // Without Insert's invisible spacers, which would hide a question followed by a blank line and hashtags.
+  const ending = cleanLineBreaks(plain).trim();
+  const endsWithQuestion = QUESTION_END.test(ending);
   // "Agree?" or "Thoughts?" ends with a question mark but only invites one-word replies.
-  const lastLine = (plain.split(/\r?\n/).filter((l) => l.replace(HASHTAG_RE, '').trim()).pop() || '').replace(HASHTAG_RE, '').trim();
+  const lastLine = (ending.split(/\r?\n/).filter((l) => l.replace(HASHTAG_RE, '').trim()).pop() || '').replace(HASHTAG_RE, '').trim();
   const realQuestion = endsWithQuestion && countWords(lastLine) >= 4;
   add({
     id: 'closing-question', category: 'engagement', weight: 30,

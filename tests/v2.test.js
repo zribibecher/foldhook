@@ -16,7 +16,8 @@ import {
   toPlainAscii,
   applyFix,
   buildRewritePrompt,
-  missingFacts
+  missingFacts,
+  preserveLineBreaks
 } from '../src/core/index.js';
 
 const GOOD_POST = `I rewrote our onboarding in one weekend.
@@ -106,6 +107,20 @@ describe('Linter v2', () => {
     expect(r.score).toBeGreaterThanOrEqual(85);
     expect(r.grade).toMatch(/[AB]/);
     expect(r.categories).toHaveLength(6);
+  });
+
+  it('scores a post the same after Insert adds invisible spacers to blank lines', () => {
+    const hookSpace = (t) => analyzePostV2(t).checks.find((c) => c.id === 'hook-space').status;
+    for (const mode of ['zwsp', 'braille']) {
+      const inserted = preserveLineBreaks(GOOD_POST, { mode });
+      expect(inserted).not.toBe(GOOD_POST);
+      expect(hookSpace(inserted)).toBe('pass');
+      expect(analyzePostV2(inserted).score).toBe(analyzePostV2(GOOD_POST).score);
+    }
+    // Question, blank line, hashtags: the closing question still counts.
+    const tagged = `${GOOD_POST}\n\n#Onboarding #SaaS`;
+    expect(analyzePostV2(preserveLineBreaks(tagged)).score).toBe(analyzePostV2(tagged).score);
+    expect(hookSpace(GOOD_POST.replace('\n\n', '\n'))).toBe('warn');
   });
 
   it('fails a baity AI-sounding post across categories', () => {
